@@ -33,7 +33,9 @@ inline ParameterValue parameter_value_from_json(const nlohmann::json & value)
   if (value.is_array()) {
     ParameterValue::Array result;
     result.reserve(value.size());
-    for (const auto & element : value) {result.push_back(parameter_value_from_json(element));}
+    for (const auto & element : value) {
+      result.push_back(parameter_value_from_json(element));
+    }
     return result;
   }
   if (!value.is_object()) {throw std::invalid_argument("Unsupported JSON parameter type");}
@@ -47,21 +49,27 @@ inline ParameterValue parameter_value_from_json(const nlohmann::json & value)
 inline nlohmann::json parameter_value_to_json(const ParameterValue & value)
 {
   return std::visit([](const auto & stored) -> nlohmann::json {
-    using Value = std::decay_t<decltype(stored)>;
-    if constexpr (std::is_same_v<Value, ParameterValue::Array>) {
-      auto result = nlohmann::json::array();
-      for (const auto & element : stored) {result.push_back(parameter_value_to_json(element));}
-      return result;
-    } else if constexpr (std::is_same_v<Value, ParameterValue::Object>) {
-      auto result = nlohmann::json::object();
-      for (const auto & [name, element] : stored) {result[name] = parameter_value_to_json(element);}
-      return result;
-    } else {
-      if constexpr (std::is_same_v<Value, double>) {
-        if (!std::isfinite(stored)) {throw std::invalid_argument("JSON parameters must be finite");}
-      }
-      return stored;
-    }
+             using Value = std::decay_t<decltype(stored)>;
+             if constexpr (std::is_same_v<Value, ParameterValue::Array>) {
+               auto result = nlohmann::json::array();
+               for (const auto & element : stored) {
+                 result.push_back(parameter_value_to_json(element));
+               }
+               return result;
+             } else if constexpr (std::is_same_v<Value, ParameterValue::Object>) {
+               auto result = nlohmann::json::object();
+               for (const auto & [name, element] : stored) {
+                 result[name] = parameter_value_to_json(element);
+               }
+               return result;
+             } else {
+               if constexpr (std::is_same_v<Value, double>) {
+                 if (!std::isfinite(stored)) {
+                   throw std::invalid_argument("JSON parameters must be finite");
+                 }
+               }
+               return stored;
+             }
   }, value.value);
 }
 
@@ -76,7 +84,9 @@ inline Parameters parameters_from_json(const nlohmann::json & values)
 inline nlohmann::json parameters_to_json(const Parameters & parameters)
 {
   auto result = nlohmann::json::object();
-  for (const auto & [name, value] : parameters.as_map()) {result[name] = parameter_value_to_json(value);}
+  for (const auto & [name, value] : parameters.as_map()) {
+    result[name] = parameter_value_to_json(value);
+  }
   return result;
 }
 }  // namespace rpp::params

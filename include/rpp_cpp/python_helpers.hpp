@@ -4,6 +4,7 @@
 namespace pybind11
 {
 class module_;
+class object;
 class handle;
 class dict;
 }

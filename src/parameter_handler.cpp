@@ -79,22 +79,24 @@ ParameterHandler::load_parameters_from_python_module()
 pybind11::object ParameterHandler::parameter_to_python(const ParameterValue & value)
 {
   return std::visit([](const auto & stored) -> pybind11::object {
-    using Value = std::decay_t<decltype(stored)>;
-    if constexpr (std::is_same_v<Value, std::nullptr_t>) {
-      return pybind11::none();
-    } else if constexpr (std::is_same_v<Value, ParameterValue::Array>) {
-      pybind11::list result;
-      for (const auto & element : stored) {result.append(parameter_to_python(element));}
-      return result;
-    } else if constexpr (std::is_same_v<Value, ParameterValue::Object>) {
-      pybind11::dict result;
-      for (const auto & [name, element] : stored) {
-        result[pybind11::str(name)] = parameter_to_python(element);
-      }
-      return result;
-    } else {
-      return pybind11::cast(stored);
-    }
+             using Value = std::decay_t<decltype(stored)>;
+             if constexpr (std::is_same_v<Value, std::nullptr_t>) {
+               return pybind11::none();
+             } else if constexpr (std::is_same_v<Value, ParameterValue::Array>) {
+               pybind11::list result;
+               for (const auto & element : stored) {
+                 result.append(parameter_to_python(element));
+               }
+               return result;
+             } else if constexpr (std::is_same_v<Value, ParameterValue::Object>) {
+               pybind11::dict result;
+               for (const auto & [name, element] : stored) {
+                 result[pybind11::str(name)] = parameter_to_python(element);
+               }
+               return result;
+             } else {
+               return pybind11::cast(stored);
+             }
   }, value.value);
 }
 

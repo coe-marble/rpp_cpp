@@ -5,7 +5,7 @@ namespace rpp
 const params::Parameters & ComponentContext::get_parameter_context() const
 {
   return visit([](const auto & component) -> const params::Parameters & {
-    return *component.parameter_context_;
+             return *component.parameter_context_;
   });
 }
 

@@ -30,7 +30,7 @@ jobs:
         shell: bash
     env:
       ROS_DISTRO: lyrical
-      PYTHONPATH: ${{ github.workspace }}/rpp_dev/src/rpp_testing
+      PYTHONPATH: ${{ github.workspace }}/src/rpp_dev/src/rpp_testing
     steps:
       - name: Check out repository under test
         uses: actions/checkout@v4
@@ -43,22 +43,28 @@ jobs:
           # rpp_cpp's ROS Lyrical branch is integrated against rpp_dev/main;
           # the integration repository does not have a matching lyrical ref.
           ref: ${{ (github.base_ref || github.ref_name) == 'lyrical' && 'main' || github.base_ref || github.ref_name }}
-          path: rpp_dev
+          path: src/rpp_dev
           submodules: recursive
           token: ${{ secrets.RPP_CI_TOKEN || github.token }}
       - name: Overlay the repository under test
-        run: rsync -a --delete --exclude=.git candidate/ rpp_dev/src/rpp_cpp/
+        run: rsync -a --delete --exclude=.git candidate/ src/rpp_dev/src/rpp_cpp/
       - name: Install local RPP packages
         run: |
-          for package in rpp_dev/src/rpp_common rpp_dev/src/rpp_plugin_registrator rpp_dev/src/rpp_orchestrator rpp_dev/src/rpp_py rpp_dev/src/rpp_cli rpp_dev/src/rpp_testing; do
+          for package in src/rpp_dev/src/{rpp_common,rpp_plugin_registrator,rpp_orchestrator,rpp_py,rpp_cli,rpp_testing}; do
             python -m pip install --no-deps -e "$package"
           done
-          python -m pip install -e "rpp_dev/src/rpp_cli[test]"
-          python -m pip install -e "rpp_dev/src/rpp_testing[test]"
+          python -m pip install -e "src/rpp_dev/src/rpp_cli[test]"
+          python -m pip install -e "src/rpp_dev/src/rpp_testing[test]"
+      - name: Generate fixtures from the candidate runtime
+        run: |
+          source /opt/ros/lyrical/setup.bash
+          # Fixture plugins share the runtime's C++ ABI.
+          colcon build --base-paths src/rpp_dev/src/rpp_cpp --symlink-install --cmake-args -DBUILD_TESTING=OFF -DPython3_EXECUTABLE=/opt/rpp-test-venv/bin/python
+          bash src/rpp_dev/src/rpp_testing/scripts/build_rpp_autogen.sh --local
       - name: Build and test
         run: |
           source /opt/ros/lyrical/setup.bash
-          colcon build --base-paths rpp_dev/src/rpp_cpp --symlink-install --cmake-args -DBUILD_TESTING=ON -DPython3_EXECUTABLE=/opt/rpp-test-venv/bin/python
+          colcon build --base-paths src/rpp_dev/src/rpp_cpp --symlink-install --cmake-args -DBUILD_TESTING=ON -DPython3_EXECUTABLE=/opt/rpp-test-venv/bin/python
           rpp init-home
           colcon test --packages-select rpp_cpp --event-handlers console_direct+
           colcon test-result --verbose

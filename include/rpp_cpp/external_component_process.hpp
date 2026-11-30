@@ -164,7 +164,8 @@ public:
       "--port", std::to_string(port), "--home", rpp_home,
     };
     if (allow_dynamic_components) {command.push_back("--allow-dynamic-components");}
-    const auto serialized_context = params::parameters_to_json(components.front().parameter_context);
+    const auto serialized_context =
+      params::parameters_to_json(components.front().parameter_context);
     if (!serialized_context.empty()) {
       command.insert(command.end(), {"--parameter-context", serialized_context.dump()});
     }

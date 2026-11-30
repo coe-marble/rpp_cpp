@@ -823,7 +823,8 @@ BasicSlotManager<Threading>::BasicSlotManager(
   RuntimeFactory factory, ActivationPolicy policy,
   bool allow_dynamic_components, std::string plugin_type, Validator validator,
   NamedValidators named_validators, std::string logger_name)
-: factory_(std::move(factory)), lifecycle_logger_(std::move(logger_name)), activation_policy_(policy),
+: factory_(std::move(factory)), lifecycle_logger_(std::move(logger_name)),
+  activation_policy_(policy),
   allow_dynamic_components_(allow_dynamic_components),
   plugin_type_(std::move(plugin_type)), registration_validator_(std::move(validator)),
   registration_validators_by_name_(std::move(named_validators)) {}

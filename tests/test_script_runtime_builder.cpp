@@ -163,7 +163,8 @@ struct PolicyNames
 using Policies = ::testing::Types<rpp::SingleThreaded, rpp::Concurrent>;
 TYPED_TEST_SUITE(ScriptRuntimeBuilderTest, Policies, PolicyNames);
 
-TYPED_TEST(ScriptRuntimeBuilderTest, ConfigurationsAndRequestOverridesKeepTheirOwnParameterNamespace)
+TYPED_TEST(ScriptRuntimeBuilderTest,
+    ConfigurationsAndRequestOverridesKeepTheirOwnParameterNamespace)
 {
   std::ifstream input(this->description_path);
   json description;
@@ -177,21 +178,26 @@ TYPED_TEST(ScriptRuntimeBuilderTest, ConfigurationsAndRequestOverridesKeepTheirO
     "from rpp_common.parameter_helpers import append_namespace\n"
     "class ComponentParameters:\n"
     "    value = {'fleet/one/map': 1, 'b/map': 2, 'map': 3}[append_namespace('map')]\n";
-  for (const auto& id : {"primary-id", "backup-id"}) {
+  for (const auto & id : {"primary-id", "backup-id"}) {
     this->write_file(parts / id / "params" / "parameters.py", parameters);
   }
   typename TestFixture::Builder builder(*this->data_manager);
-  auto first = builder.build_script({rpp::ScriptDescriptionPath{this->description_path.string()}, "Both", {}});
-  auto second = builder.build_script({rpp::ScriptDescriptionPath{this->description_path.string()}, "BackupOnly", {}});
-  auto root = builder.build_script({rpp::ScriptDescriptionPath{this->description_path.string()}, "Both", {}, ""});
+  auto first = builder.build_script({rpp::ScriptDescriptionPath{this->description_path.string()},
+        "Both", {}});
+  auto second = builder.build_script({rpp::ScriptDescriptionPath{this->description_path.string()},
+        "BackupOnly", {}});
+  auto root = builder.build_script({rpp::ScriptDescriptionPath{this->description_path.string()},
+        "Both", {}, ""});
   ASSERT_TRUE(first.configure().success);
   ASSERT_TRUE(second.configure().success);
   ASSERT_TRUE(root.configure().success);
-  EXPECT_EQ(first.get_context().get_parameter_context().template get<std::string>("namespace"), "fleet/one");
+  EXPECT_EQ(first.get_context().get_parameter_context().template get<std::string>("namespace"),
+      "fleet/one");
   const auto options = first.get_context().get_parameter_context()
     .template get<std::map<std::string, bool>>("options");
   EXPECT_TRUE(options.at("enabled"));
-  EXPECT_EQ(second.get_context().get_parameter_context().template get<std::string>("namespace"), "b");
+  EXPECT_EQ(second.get_context().get_parameter_context().template get<std::string>("namespace"),
+      "b");
   EXPECT_EQ(root.get_context().get_parameter_context().template get<std::string>("namespace"), "");
   EXPECT_EQ(first.get_context().get_subcomponent_context("controller", "primary")
     .template get_instance<ScriptBuilderPlugin>()->value, 1);

@@ -19,7 +19,8 @@ private:
   static pybind11::object parameter_to_python(const ParameterValue & value);
 
 public:
-  ParameterHandler(const std::string & component_path,
+  ParameterHandler(
+    const std::string & component_path,
     Parameters parameter_context = {});
 
   ~ParameterHandler();

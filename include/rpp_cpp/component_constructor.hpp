@@ -49,6 +49,9 @@ public:
     RegistrationValidators validators;
     std::map<std::string, std::map<std::string, params::ParameterValue>> parameter_overrides;
     std::shared_ptr<ExternalComponentProcessRegistry> external_servers;
+    std::string slot_manager_logger_name = "rpp_slot_manager";
+    std::shared_ptr<const params::Parameters> parameter_context =
+      std::make_shared<const params::Parameters>();
   };
 
   using SlotBuildRequests = std::map<std::string, std::vector<detail::ComponentBuildRequest>>;
@@ -75,7 +78,8 @@ public:
     const PreparedComponents * prepared = nullptr) const;
   std::unique_ptr<ComponentData> build_script(
     const std::string & description_path, std::optional<std::string> configuration,
-    std::optional<std::string> parts_folder = std::nullopt) const;
+    std::optional<std::string> parts_folder = std::nullopt,
+    std::optional<std::string> namespace_name = std::nullopt) const;
 
 private:
   std::shared_ptr<BuildOptions> build_options_;

@@ -1,13 +1,16 @@
 #include "gtest/gtest.h"
 #include <cstdlib>
+#include <cstdint>
 #include <exception>
 #include <filesystem>
 #include <map>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
 #include "rpp_cpp/plugin.hpp"
 #include "rpp_cpp/parameter_handler.hpp"
+#include "rpp_cpp/parameter_json.hpp"
 
 
 RPP_PARAM_STRUCT(TestStruct1,
@@ -435,6 +438,48 @@ TEST_F(TestParameters, TestLoadParametersFromPythonModuleAndResolve) {
     ASSERT_EQ(non_dataclass_var.test_struct.height, "2");
     ASSERT_EQ(non_dataclass_var.test_struct.fps, 3.0);
 
+}
+
+TEST_F(TestParameters, JsonParametersUseTheExistingTypedConversions)
+{
+  const nlohmann::json encoded = {
+    {"namespace", "jetski"}, {"enabled", true}, {"count", 3}, {"gain", 0.5},
+    {"axes", {1.0, 2.0}}, {"optional", nullptr},
+    {"settings", {{"width", 640}, {"height", "480"}, {"fps", 30.0}}}};
+  const auto parameters = rpp::params::parameters_from_json(encoded);
+  EXPECT_EQ(parameters.get<std::string>("namespace"), "jetski");
+  EXPECT_TRUE(parameters.get<bool>("enabled"));
+  EXPECT_EQ(parameters.get<int>("count"), 3);
+  EXPECT_DOUBLE_EQ(parameters.get<double>("gain"), 0.5);
+  EXPECT_EQ(parameters.get<std::vector<double>>("axes"), (std::vector<double>{1.0, 2.0}));
+  const auto settings = parameters.get<TestStruct1>("settings");
+  EXPECT_EQ(settings.width, 640);
+  EXPECT_EQ(settings.height, "480");
+  EXPECT_DOUBLE_EQ(settings.fps, 30.0);
+  EXPECT_TRUE(std::holds_alternative<std::nullptr_t>(parameters.as_map().at("optional").value));
+  EXPECT_THROW(parameters.get<int>("namespace"), std::runtime_error);
+  EXPECT_THROW(parameters.get<bool>("count"), std::runtime_error);
+  EXPECT_EQ(rpp::params::parameters_to_json(parameters), encoded);
+}
+
+TEST_F(TestParameters, JsonParametersRejectUnsupportedDictionariesAndIntegers)
+{
+  EXPECT_THROW(rpp::params::parameters_from_json(nlohmann::json::array()), std::invalid_argument);
+  const nlohmann::json overflow = {{"count", std::numeric_limits<std::uint64_t>::max()}};
+  EXPECT_THROW(rpp::params::parameters_from_json(overflow), std::invalid_argument);
+}
+
+TEST_F(TestParameters, ParameterLoadsResolveEachNamespaceIndependently)
+{
+  for (const std::string namespace_name : {"boat_a", "boat_b", ""}) {
+    SCOPED_TRACE(namespace_name);
+    rpp::params::ParameterHandler handler(test_data_dir + "/namespace_parameters",
+      rpp::params::Parameters({{"namespace", namespace_name}}));
+    const auto parameters = handler.load_parameters_from_python_module();
+    const auto prefix = namespace_name.empty() ? "" : namespace_name + "/";
+    EXPECT_EQ(parameters.at("world_frame").get<std::string>(), prefix + "map");
+    EXPECT_EQ(parameters.at("body_frame").get<std::string>(), prefix + "base_link");
+  }
 }
 
 int main(int argc, char **argv)

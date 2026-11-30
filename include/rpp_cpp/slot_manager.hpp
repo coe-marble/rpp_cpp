@@ -20,6 +20,7 @@
 #include "handover_state.hpp"
 #include "component_constructor.hpp"
 #include "component_slots.hpp"
+#include "logger.hpp"
 
 namespace rpp
 {
@@ -152,6 +153,7 @@ private:
   static CallbackResult request_deactivation(ComponentData & component);
 
   RuntimeFactory factory_;
+  RppLogger lifecycle_logger_;
   // One short-held gate for registry snapshots, call admission, and draining.
   mutable typename Threading::Mutex slot_mutex_;
   typename Threading::Condition guarded_calls_drained_;
@@ -224,7 +226,8 @@ public:
   explicit BasicSlotManager(
     RuntimeFactory factory = {},
     ActivationPolicy policy = ActivationPolicy::MULTIPLE, bool allow_dynamic_components = false,
-    std::string plugin_type = "", Validator validator = {}, NamedValidators named_validators = {});
+    std::string plugin_type = "", Validator validator = {}, NamedValidators named_validators = {},
+    std::string logger_name = "rpp_slot_manager");
 
   /// Attempt immediate shutdown; use close() explicitly to inspect failures and retry.
   /// The manager must outlive all guarded callbacks and have shared ownership before loading.

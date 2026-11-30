@@ -15,10 +15,10 @@ using detail::ComponentBuildRequest;
 namespace
 {
 void log_lifecycle_result(
-  const std::string & operation, const std::string & name, const CallbackResult & result) noexcept
+  const RppLogger & logger, const std::string & operation,
+  const std::string & name, const CallbackResult & result) noexcept
 {
   try {
-    static const RppLogger logger("rpp_slot_manager");
     if (result.success) {
       RPP_LOG_INFO(logger, "%s succeeded for '%s'", operation.c_str(), name.c_str());
     } else {
@@ -314,7 +314,7 @@ CallbackResult BasicSlotManager<Threading>::finish(
     item.info.transition.reset();
     item.info.callable = state == LifecycleState::ACTIVE && result.success;
   }
-  if (operation) {log_lifecycle_result(*operation, item.info.name, result);}
+  if (operation) {log_lifecycle_result(lifecycle_logger_, *operation, item.info.name, result);}
   return result;
 }
 
@@ -822,8 +822,8 @@ template<class Threading>
 BasicSlotManager<Threading>::BasicSlotManager(
   RuntimeFactory factory, ActivationPolicy policy,
   bool allow_dynamic_components, std::string plugin_type, Validator validator,
-  NamedValidators named_validators)
-: factory_(std::move(factory)), activation_policy_(policy),
+  NamedValidators named_validators, std::string logger_name)
+: factory_(std::move(factory)), lifecycle_logger_(std::move(logger_name)), activation_policy_(policy),
   allow_dynamic_components_(allow_dynamic_components),
   plugin_type_(std::move(plugin_type)), registration_validator_(std::move(validator)),
   registration_validators_by_name_(std::move(named_validators)) {}

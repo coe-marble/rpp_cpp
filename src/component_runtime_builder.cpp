@@ -66,6 +66,8 @@ BasicComponentRuntimeBuilder<Threading>::create_constructor() const
   }
   options->validators = registration_validators_;
   options->parameter_overrides = parameter_overrides_;
+  options->slot_manager_logger_name = slot_manager_logger_name_;
+  options->parameter_context = std::make_shared<const params::Parameters>(parameter_context_);
   options->external_servers =
     std::make_shared<ExternalComponentProcessRegistry>(external_component_process_registry_);
   return std::make_shared<ComponentConstructor<Threading>>(std::move(options));
@@ -95,7 +97,9 @@ std::vector<rpp::BasicComponentRuntime<Threading::concurrent>> BasicComponentRun
   runtimes.reserve(components.size());
   for (auto & component : components) {
     auto manager = std::make_shared<SlotManager>(
-      typename SlotManager::RuntimeFactory{}, ActivationPolicy::EXCLUSIVE, false);
+      typename SlotManager::RuntimeFactory{}, ActivationPolicy::EXCLUSIVE, false,
+      "", typename SlotManager::Validator{}, typename SlotManager::NamedValidators{},
+      slot_manager_logger_name_);
     manager->constructor_ = constructor;
     runtimes.push_back(SlotManager::create_root(std::move(component), std::move(manager)));
   }
@@ -117,7 +121,7 @@ rpp::BasicScriptRuntime<Threading::concurrent> BasicComponentRuntimeBuilder<Thre
     description_path = std::get<ScriptDescriptionPath>(request.source).path;
   }
   return ScriptRuntime(create_constructor()->build_script(
-    description_path, request.configuration, request.parts_folder));
+    description_path, request.configuration, request.parts_folder, request.namespace_name));
 }
 
 template<class Threading>
@@ -161,7 +165,8 @@ BasicComponentRuntimeBuilder<Threading>::build_component_server(
     const bool dynamic = requested_dynamic && *top_level_components;
     auto manager = std::make_shared<SlotManager>(
       typename SlotManager::RuntimeFactory{}, description.activation_policy(), dynamic,
-      description.plugin_type);
+      description.plugin_type, typename SlotManager::Validator{},
+      typename SlotManager::NamedValidators{}, slot_manager_logger_name_);
     manager->constructor_ = constructor;
     std::optional<PluginInfo> adapter_plugin_info;
     std::vector<ComponentBuildRequest> initial_requests;

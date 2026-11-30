@@ -6,6 +6,7 @@
 #include <vector>
 #include "rpp_cpp/data_manager.hpp"
 #include "rpp_cpp/component_runtime_builder.hpp"
+#include "rpp_cpp/parameter_json.hpp"
 #include "rpp_cpp/rpp_server_host.hpp"
 #include "rpp_cpp/logger.hpp"
 #include <iostream>
@@ -35,6 +36,7 @@ int main(int argc, char ** argv)
   // parse command line arguments,
   std::string home_dir = "";
   std::string host = "localhost";
+  rpp::params::Parameters parameter_context;
   uint16_t port = 8080;
   std::vector<std::string> paths;
   std::vector<std::string> conns;
@@ -67,6 +69,9 @@ int main(int argc, char ** argv)
       rpp::RPP_HOME = path;
     }
 
+    if (arg == "--parameter-context" && i + 1 < argc) {
+      parameter_context = rpp::params::parameters_from_json(nlohmann::json::parse(argv[++i]));
+    }
     if (arg == "--host" && i + 1 < argc) {
       host = argv[++i];
     }
@@ -117,6 +122,7 @@ int main(int argc, char ** argv)
   std::signal(SIGTERM, handle_interrupt);
   rpp::ComponentRuntimeBuilder runtime_builder(data_manager, rpp::ClockOptions{},
     allow_dynamic_components);
+  runtime_builder.set_parameter_context(std::move(parameter_context));
 
   std::cout << "Starting component server on " << host << ":" << port << std::endl;
 

@@ -5,6 +5,7 @@
 
 #include "runtime_fwd.hpp"
 #include <string>
+#include <stdexcept>
 
 #include "runtime.hpp"
 #include "build_requests.hpp"
@@ -61,6 +62,8 @@ private:
   std::variant<bool, DynamicComponentPolicy> dynamic_components_;
   RegistrationValidators registration_validators_;
   ParameterOverrides parameter_overrides_;
+  std::string slot_manager_logger_name_ = "rpp_slot_manager";
+  params::Parameters parameter_context_;
 
   ExternalComponentProcessRegistry external_component_process_registry_;
 
@@ -129,6 +132,21 @@ public:
   void set_parameter_overrides(ParameterOverrides overrides)
   {
     parameter_overrides_ = std::move(overrides);
+  }
+
+  /// Name used for lifecycle logs from every slot, including nested and later-loaded components.
+  void set_slot_manager_logger_name(std::string name)
+  {
+    if (name.empty()) {throw std::invalid_argument("Slot-manager logger name must not be empty");}
+    slot_manager_logger_name_ = std::move(name);
+  }
+
+  /// Context for standalone component/server parameter loads and plugin contexts.
+  /// Scripts select ParameterContext from their own configuration.
+  void set_parameter_context(params::Parameters context)
+  {
+    if (context.contains("namespace")) {context.get<std::string>("namespace");}
+    parameter_context_ = std::move(context);
   }
 
   /// Build one prepared, unconfigured top-level component tree.

@@ -44,6 +44,8 @@ struct ScriptRequest
   std::variant<ScriptPath, LibraryScript, ScriptDescriptionPath> source;
   std::optional<std::string> configuration;
   std::optional<std::string> parts_folder;
+  /// Override ParameterContext.namespace for this run; an empty string selects the root namespace.
+  std::optional<std::string> namespace_name = std::nullopt;
 };
 
 /// One connection-backed server slot and its initial top-level components.

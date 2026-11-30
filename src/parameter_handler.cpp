@@ -1,21 +1,19 @@
 #include "rpp_cpp/parameter_handler.hpp"
 #include <vector>
+#include <utility>
+#include <type_traits>
 #include <pybind11/embed.h>
 
 namespace rpp::params
 {
 
-ParameterHandler::ParameterHandler(const std::string & component_path)
-: component_path_(component_path)
+ParameterHandler::ParameterHandler(const std::string & component_path, Parameters parameter_context)
+: component_path_(component_path), parameter_context_(std::move(parameter_context))
 {
   rpp::ensure_python_interpreter();
 }
 
-ParameterHandler::~ParameterHandler()
-{
-  close_python_module(
-    component_path_ + "/" + COMPONENT_PARAMS_PATH_PY);
-}
+ParameterHandler::~ParameterHandler() = default;
 
 
 void ParameterHandler::resolve_params(
@@ -59,13 +57,13 @@ std::map<std::string, ParameterValue>
 ParameterHandler::load_parameters_from_python_module()
 {
   pybind11::gil_scoped_acquire gil;
-  pybind11::module_ params_module =
-    load_python_module(component_path_ + "/" + COMPONENT_PARAMS_PATH_PY);
-  if (!pybind11::hasattr(params_module, "ComponentParameters")) {
-    throw std::runtime_error("Class 'ComponentParameters' not found in the Python module.");
+  const auto helpers = pybind11::module_::import("rpp_common.parameter_helpers");
+  pybind11::dict context;
+  for (const auto & [name, value] : parameter_context_.as_map()) {
+    context[pybind11::str(name)] = parameter_to_python(value);
   }
-
-  pybind11::dict target_dict = get_python_object_as_dict(params_module.attr("ComponentParameters"));
+  auto parameters = helpers.attr("load_component_parameters")(component_path_, context);
+  pybind11::dict target_dict = get_python_object_as_dict(parameters);
 
   std::map<std::string, ParameterValue> parameters_map;
   for (auto item : target_dict) {
@@ -76,6 +74,28 @@ ParameterHandler::load_parameters_from_python_module()
     parameters_map[key] = parse_parameter_from_python(item.second);
   }
   return parameters_map;
+}
+
+pybind11::object ParameterHandler::parameter_to_python(const ParameterValue & value)
+{
+  return std::visit([](const auto & stored) -> pybind11::object {
+    using Value = std::decay_t<decltype(stored)>;
+    if constexpr (std::is_same_v<Value, std::nullptr_t>) {
+      return pybind11::none();
+    } else if constexpr (std::is_same_v<Value, ParameterValue::Array>) {
+      pybind11::list result;
+      for (const auto & element : stored) {result.append(parameter_to_python(element));}
+      return result;
+    } else if constexpr (std::is_same_v<Value, ParameterValue::Object>) {
+      pybind11::dict result;
+      for (const auto & [name, element] : stored) {
+        result[pybind11::str(name)] = parameter_to_python(element);
+      }
+      return result;
+    } else {
+      return pybind11::cast(stored);
+    }
+  }, value.value);
 }
 
 pybind11::dict

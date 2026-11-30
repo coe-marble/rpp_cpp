@@ -7,6 +7,7 @@
 #include <optional>
 #include <nlohmann/json_fwd.hpp>
 #include "parameter_description.hpp"
+#include "parameters.hpp"
 
 
 // Forward declarations
@@ -119,6 +120,7 @@ public:
   std::map<std::string, ComponentAssignments> configurations;
   std::string active_configuration;
   std::map<std::string, std::string> spec;
+  std::map<std::string, params::Parameters> parameter_contexts{};
 
   /**
    * Return component assignments for a named configuration, or the active one if omitted.
@@ -127,6 +129,10 @@ public:
    * @throws std::runtime_error If no configurations exist or the selected name is undefined.
    */
   const ComponentAssignments & get_components(
+    const std::optional<std::string> & configuration = std::nullopt) const;
+
+  /// Return the selected configuration's typed ParameterContext, or an empty dictionary.
+  params::Parameters get_parameter_context(
     const std::optional<std::string> & configuration = std::nullopt) const;
 
   static ScriptDescription from_json(

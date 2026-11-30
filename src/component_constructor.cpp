@@ -49,7 +49,8 @@ typename ComponentConstructor<Threading>::SlotManagers ComponentConstructor<Thre
     auto manager = std::make_shared<SlotManager>(
       factory, description.activation_policy(), dynamic, description.plugin_type,
       validator == validators.end() ? Validator{} : validator->second,
-      named == options->validators.end() ? NamedValidators{} : named->second);
+      named == options->validators.end() ? NamedValidators{} : named->second,
+      options->slot_manager_logger_name);
     manager->constructor_ = std::make_shared<ComponentConstructor>(options);
     auto entries = slot_build_requests.find(name);
     if (entries != slot_build_requests.end()) {
@@ -144,7 +145,8 @@ ComponentConstructor<Threading>::prepare_processes_for_non_native_components(
     }
     groups[to_lower_copy(plugin_info.source_language)].push_back(
       {record.folder, plugin_info, connection_name,
-        request.slot_declaration.empty() ? record.plugin_type : request.slot_declaration});
+        request.slot_declaration.empty() ? record.plugin_type : request.slot_declaration,
+        *build_options_->parameter_context});
   }
 
   PreparedComponents prepared_components;
@@ -180,7 +182,7 @@ construct_component(
   }
   std::unique_ptr<params::Parameters> parameters;
   {
-    params::ParameterHandler handler(record.folder);
+    params::ParameterHandler handler(record.folder, *build_options_->parameter_context);
     auto module = handler.load_parameters_from_python_module();
     const auto overrides = build_options_->parameter_overrides.find(record.plugin_name);
     if (overrides != build_options_->parameter_overrides.end()) {
@@ -217,7 +219,8 @@ construct_component(
   }
   // An external host owns its subcomponent tree. Its local proxy has no subcomponent managers.
   auto component = std::make_unique<ComponentData>(std::move(instance), std::move(*parameters),
-    std::move(process), std::move(slot_managers), build_options_->clock, native);
+    std::move(process), std::move(slot_managers), build_options_->clock, native,
+    build_options_->parameter_context);
   component->component_name_ = record.name;
   component->component_reference_ = record.folder;
   component->plugin_type_ = record.plugin_type;
@@ -247,11 +250,20 @@ construct_components(
 template<class Threading>
 std::unique_ptr<detail::ComponentData<Threading>> ComponentConstructor<Threading>::build_script(
   const std::string & description_path, std::optional<std::string> configuration,
-  std::optional<std::string> parts_folder) const
+  std::optional<std::string> parts_folder, std::optional<std::string> namespace_name) const
 {
   auto & data = *build_options_->data;
   const auto description = data.load_script_description(description_path);
   const auto & assignments = description.get_components(configuration);
+  auto options = std::make_shared<BuildOptions>(*build_options_);
+  auto context = description.get_parameter_context(configuration);
+  if (namespace_name) {
+    auto values = context.as_map();
+    values["namespace"] = *namespace_name;
+    context = params::Parameters(std::move(values));
+  }
+  options->parameter_context = std::make_shared<const params::Parameters>(std::move(context));
+  ComponentConstructor constructor(options);
   const auto folder = parts_folder ? *parts_folder :
     data.get_default_script_parts_folder_path_from_description(description_path);
   SlotBuildRequests slot_build_requests;
@@ -268,18 +280,22 @@ std::unique_ptr<detail::ComponentData<Threading>> ComponentConstructor<Threading
       requests.push_back(std::move(request));
     }
   }
-  auto prepared = prepare_processes_for_non_native_components(requests);
+  auto prepared = constructor.prepare_processes_for_non_native_components(requests);
   return std::make_unique<ComponentData>(nullptr, params::Parameters{}, nullptr,
-    create_slots(slot_build_requests, description.spec, build_options_, prepared),
-    build_options_->clock, false);
+    create_slots(slot_build_requests, description.spec, options, prepared),
+    options->clock, false, options->parameter_context);
 }
 
 template<class Threading>
 detail::ComponentData<Threading>::ComponentData(
   std::shared_ptr<Plugin> instance,
   params::Parameters parameters, std::shared_ptr<ExternalComponentProcess> process,
-  SlotManagers slots, const ClockOptions & clock_options, bool is_native)
-: parameters_(std::move(parameters)), subcomponent_slots_(std::move(slots)),
+  SlotManagers slots, const ClockOptions & clock_options, bool is_native,
+  std::shared_ptr<const params::Parameters> parameter_context)
+: parameters_(std::move(parameters)),
+  parameter_context_(parameter_context ? std::move(parameter_context) :
+    std::make_shared<const params::Parameters>()),
+  subcomponent_slots_(std::move(slots)),
   instance_id_(instance ? create_instance_id() : std::string{}), is_native_(is_native),
   external_component_process_(std::move(process)), instance_(std::move(instance)),
   logger_(std::make_shared<RppLogger>()),

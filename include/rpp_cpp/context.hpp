@@ -76,6 +76,9 @@ public:
   template<typename T>
   T get_parameter(const std::string & name) const;
 
+  /// Borrow the immutable script ParameterContext; no copying or allocation.
+  const params::Parameters & get_parameter_context() const;
+
   /// Share read-only access to the component logger.
   std::shared_ptr<const RppLogger> get_logger() const;
 

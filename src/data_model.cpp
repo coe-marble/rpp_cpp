@@ -1,4 +1,5 @@
 #include "rpp_cpp/data_model.hpp"
+#include "rpp_cpp/parameter_json.hpp"
 #include <functional>
 #include <stdexcept>
 #include <nlohmann/json.hpp>
@@ -192,6 +193,14 @@ const ScriptDescription::ComponentAssignments & ScriptDescription::get_component
   return selected->second;
 }
 
+params::Parameters ScriptDescription::get_parameter_context(
+  const std::optional<std::string> & configuration) const
+{
+  get_components(configuration);
+  const auto selected = parameter_contexts.find(configuration.value_or(active_configuration));
+  return selected == parameter_contexts.end() ? params::Parameters{} : selected->second;
+}
+
 ScriptDescription ScriptDescription::from_json(
   const nlohmann::json & j, const std::string & script_path)
 {
@@ -210,6 +219,10 @@ ScriptDescription ScriptDescription::from_json(
         continue;
       }
 
+      auto context = params::parameters_from_json(
+        configuration_json.value("ParameterContext", nlohmann::json::object()));
+      if (context.contains("namespace")) {context.get<std::string>("namespace");}
+      description.parameter_contexts[configuration_name] = std::move(context);
       ScriptDescription::ComponentAssignments assignments;
       for (const auto & [slot_name, components_json] :
         configuration_json["Components"].items())

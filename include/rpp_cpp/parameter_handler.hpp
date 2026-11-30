@@ -11,14 +11,16 @@ namespace rpp::params
 class ParameterHandler
 {
 private:
-  const std::string COMPONENT_PARAMS_PATH_PY = "params/parameters.py";
   std::string component_path_;
+  Parameters parameter_context_;
 
   pybind11::dict get_python_object_as_dict(pybind11::handle obj);
   ParameterValue parse_parameter_from_python(pybind11::handle value);
+  static pybind11::object parameter_to_python(const ParameterValue & value);
 
 public:
-  ParameterHandler(const std::string & component_path);
+  ParameterHandler(const std::string & component_path,
+    Parameters parameter_context = {});
 
   ~ParameterHandler();
 

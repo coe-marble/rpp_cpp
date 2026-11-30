@@ -19,14 +19,19 @@ class Parameters
   friend class ParameterHandler;
   friend class ::rpp::ComponentRuntimeAccess;
 
-private:
-  Parameters(
+public:
+  explicit Parameters(
     std::map<std::string, ParameterValue> values)
   : values_(std::move(values)) {}
 
-public:
   Parameters()
   : values_() {}
+
+  /// Borrow the typed values for iteration or serialization without copying.
+  const std::map<std::string, ParameterValue> & as_map() const
+  {
+    return values_;
+  }
 
   template<typename T>
   T get(std::string_view name) const

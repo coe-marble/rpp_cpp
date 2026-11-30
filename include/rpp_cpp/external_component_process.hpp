@@ -18,6 +18,7 @@
 #include "plugin_loader.hpp"
 #include "rpc_control_service.hpp"
 #include "logger.hpp"
+#include "parameter_json.hpp"
 
 namespace rpp
 {
@@ -30,6 +31,7 @@ struct ExternalComponentSpec
   PluginInfo plugin_info;
   std::string connection_name;
   std::string slot_declaration;
+  params::Parameters parameter_context;
 };
 
 class ExternalComponentProcessRegistry final
@@ -162,7 +164,14 @@ public:
       "--port", std::to_string(port), "--home", rpp_home,
     };
     if (allow_dynamic_components) {command.push_back("--allow-dynamic-components");}
+    const auto serialized_context = params::parameters_to_json(components.front().parameter_context);
+    if (!serialized_context.empty()) {
+      command.insert(command.end(), {"--parameter-context", serialized_context.dump()});
+    }
     for (const auto & component : components) {
+      if (params::parameters_to_json(component.parameter_context) != serialized_context) {
+        throw std::invalid_argument("Components in one host must use the same ParameterContext");
+      }
       auto adapter = load_plugin_adapter_client(
         component.plugin_info,
         component.plugin_info.plugin_name + "_client",

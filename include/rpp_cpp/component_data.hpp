@@ -25,7 +25,8 @@ struct ComponentData
   ComponentData(
     std::shared_ptr<Plugin> instance, params::Parameters parameters,
     std::shared_ptr<ExternalComponentProcess> process, SlotManagers slots,
-    const ClockOptions & clock_options, bool is_native);
+    const ClockOptions & clock_options, bool is_native,
+    std::shared_ptr<const params::Parameters> parameter_context = {});
   static std::string create_instance_id();
   SlotManager & subcomponent_slot(const std::string & name) const
   {
@@ -40,6 +41,7 @@ struct ComponentData
   SlotManager * owning_slot_ = nullptr;
   std::string registration_name_;
   params::Parameters parameters_;
+  std::shared_ptr<const params::Parameters> parameter_context_;
   SlotManagers subcomponent_slots_;
   std::string component_name_;
   std::string component_reference_;

@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 #include <type_traits>
@@ -530,12 +531,44 @@ ParameterConverter<
   return result;
 }
 
+// Check for information lost when a declared type is narrower than its wire value.
+inline void validate_parameter_conversion(
+  const ParameterValue & input,
+  const ParameterValue & converted)
+{
+  if (const auto integer = std::get_if<int64_t>(&input.value)) {
+    if (const auto result = std::get_if<int64_t>(&converted.value); result && *result != *integer) {
+      throw std::invalid_argument("Integer parameter is outside its declared range");
+    }
+  } else if (const auto number = std::get_if<double>(&input.value)) {
+    if (const auto result = std::get_if<double>(&converted.value);
+      result && std::isfinite(*number) && !std::isfinite(*result))
+    {
+      throw std::invalid_argument("Floating-point parameter is outside its declared range");
+    }
+  } else if (const auto array = std::get_if<ParameterValue::Array>(&input.value)) {
+    const auto & result = std::get<ParameterValue::Array>(converted.value);
+    if (array->size() != result.size()) {throw std::invalid_argument("Invalid parameter array");}
+    for (std::size_t index = 0; index < array->size(); ++index) {
+      validate_parameter_conversion((*array)[index], result[index]);
+    }
+  } else if (const auto object = std::get_if<ParameterValue::Object>(&input.value)) {
+    const auto & result = std::get<ParameterValue::Object>(converted.value);
+    if (object->size() != result.size()) {
+      throw std::invalid_argument("Parameter object contains unknown fields");
+    }
+    for (const auto & [name, value] : *object) {
+      validate_parameter_conversion(value, result.at(name));
+    }
+  }
+}
+
 struct ParameterDescription
 {
   std::string name;
 
   ParameterValue defaultValue;
-
+  ParameterValue (*convert)(const ParameterValue &) = nullptr;
 
   template<typename T>
   static ParameterDescription create(
@@ -544,17 +577,19 @@ struct ParameterDescription
   {
     return {
       std::move(name),
-      ParameterConverter<T>::to(defaultValue)
+      ParameterConverter<T>::to(defaultValue),
+      [](const ParameterValue & value) {
+        auto converted = ParameterConverter<T>::to(ParameterConverter<T>::from(value));
+        validate_parameter_conversion(value, converted);
+        return converted;
+      }
     };
   }
 
   template<typename T>
   static ParameterDescription create(std::string name)
   {
-    return {
-      std::move(name),
-      ParameterConverter<T>::to(T{})
-    };
+    return create<T>(std::move(name), T{});
   }
 
 };

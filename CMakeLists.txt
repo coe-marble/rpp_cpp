@@ -57,6 +57,8 @@ add_library(rpp_cpp SHARED
   src/slot_manager.cpp
   src/component_constructor.cpp
   src/plugin_runtime.capnp.c++
+  src/rpc_control_service.cpp
+  src/data_manager.cpp
   src/data_model.cpp
   src/parameter_handler.cpp
   src/python_helpers.cpp

@@ -104,6 +104,14 @@ public:
     const nlohmann::json & j, const std::string & component_path);
 };
 
+struct ScriptRuntimeSettings
+{
+  std::string description_path;
+  std::string configuration;
+  std::string namespace_name;
+  std::string interface_prefix;
+};
+
 class ScriptDescription {
 public:
   struct ScriptComponent
@@ -121,6 +129,7 @@ public:
   std::string active_configuration;
   std::map<std::string, std::string> spec;
   std::map<std::string, params::Parameters> parameter_contexts{};
+  std::string runtime_name{};
 
   /**
    * Return component assignments for a named configuration, or the active one if omitted.

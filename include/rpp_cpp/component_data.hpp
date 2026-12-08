@@ -40,7 +40,10 @@ struct ComponentData
   // Set only for real component entries. Script slot collections have no owning slot.
   SlotManager * owning_slot_ = nullptr;
   std::string registration_name_;
+  mutable typename Threading::Mutex parameter_mutex_;
   params::Parameters parameters_;
+  std::string parameter_library_path_;
+  std::shared_ptr<const params::ParametersDescription> parameter_descriptions_;
   std::shared_ptr<const params::Parameters> parameter_context_;
   SlotManagers subcomponent_slots_;
   std::string component_name_;

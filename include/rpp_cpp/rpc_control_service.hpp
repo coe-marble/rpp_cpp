@@ -17,9 +17,17 @@
 #include "logger.hpp"
 #include "component_status.hpp"
 #include "handover_state.hpp"
+#include "parameters.hpp"
 
 namespace rpp
 {
+
+namespace detail
+{
+void write_parameters(
+  capnp::List<runtime::ParameterEntry>::Builder output,
+  const params::ParameterValue::Object & values);
+}  // namespace detail
 
 
 // RPC control endpoint. Each connection identifies one host-owned slot; the
@@ -46,6 +54,9 @@ public:
     // its typed capability.
     std::function<CallbackResult()> refresh_adapter;
     bool allows_dynamic_operations = false;
+    std::function<CallbackResult(
+        const std::string &, const params::Parameters &,
+        params::Parameters &)> override_parameters{};
   };
 
 private:
@@ -244,6 +255,8 @@ public:
     context.getResults().setVersion(runtime::PROTOCOL_VERSION);
     return ::kj::READY_NOW;
   }
+
+  ::kj::Promise<void> overrideParameters(OverrideParametersContext context) override;
 
   ::kj::Promise<void> configureComponent(ConfigureComponentContext context) override
   {
@@ -526,6 +539,14 @@ public:
   {
     return configure_instances({component_id(name)});
   }
+
+  CallbackResult override_parameters(
+    const std::string & connection_name, const params::Parameters & overrides,
+    params::Parameters * applied = nullptr);
+
+  CallbackResult override_instance_parameters(
+    const std::string & instance_id, const params::Parameters & overrides,
+    params::Parameters * applied = nullptr);
 
   /// Batch lifecycle helpers use immutable loaded instance IDs across hosted slots.
   CallbackResult configure_instances(const std::vector<std::string> & instance_ids)

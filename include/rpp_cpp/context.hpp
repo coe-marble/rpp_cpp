@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <mutex>
 #include <vector>
 #include <stdexcept>
 
@@ -256,6 +257,7 @@ template<typename T>
 T ComponentContext::get_parameter(const std::string & name) const
 {
   return visit([&](auto & component) {
+             std::lock_guard lock(component.parameter_mutex_);
              const auto & parameters = component.parameters_;
              if (!parameters.contains(name)) {
                throw std::runtime_error("Parameter '" + name + "' not found.");

@@ -1,12 +1,18 @@
 #pragma once
 
+#include <cstdint>
+
 #include "component_status.hpp"
 #include "handover_state.hpp"
 
 namespace rpp
 {
 
+// Bump when plugin virtual tables or exported parameter declarations change.
+inline constexpr std::uint32_t cpp_plugin_abi_version = 1;
+
 class ComponentContext;
+namespace params {class Parameters;}
 
 class Plugin {
 public:
@@ -43,6 +49,9 @@ public:
   {
     return CallbackResult::failure("Plugin does not implement lifecycle deactivation");
   }
+
+  /// Validate or apply the supplied batch before the slot commits it.
+  virtual CallbackResult on_override_parameters(const params::Parameters &) {return {};}
 
 protected:
   template<typename Callback>

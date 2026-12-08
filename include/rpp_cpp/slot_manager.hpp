@@ -180,7 +180,8 @@ private:
   std::optional<CallbackResult> begin(
     Entry &, const std::string & operation,
     std::initializer_list<LifecycleState> allowed, bool during_close = false);
-  CallbackResult finish(Entry &, LifecycleState, CallbackResult);
+  CallbackResult finish(
+    Entry &, LifecycleState, CallbackResult, std::optional<bool> restore_callability = {});
   template<typename Callback>
   static CallbackResult capture(const std::string & operation, Callback callback);
   CallbackResult drain(Entry &, Timeout);
@@ -261,6 +262,15 @@ public:
 
   /// Return a named loaded runtime, or null when unloaded; unknown names throw.
   std::shared_ptr<ComponentRuntime> runtime(const std::string & name) const;
+
+  /// Copy a loaded component's resolved parameters. An optional ID rejects replacements.
+  params::Parameters get_parameters(
+    const std::string & name, std::string_view expected_instance_id = {}) const;
+
+  /// Apply a batch to a loaded native component. A rejected batch leaves the stored values intact.
+  CallbackResult override_parameters(
+    const std::string & name, const params::Parameters & overrides,
+    Timeout timeout = Timeout::zero(), std::string_view expected_instance_id = {});
 
   /// Return the selected loaded runtime, falling back to the first loaded entry, or null.
   std::shared_ptr<ComponentRuntime> selected_runtime() const;

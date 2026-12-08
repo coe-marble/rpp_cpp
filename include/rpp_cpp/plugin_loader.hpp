@@ -28,6 +28,10 @@ RppPtr<params::RppParameters_T> load_cpp_plugin_parameters_description(
   const PluginInfo & info,
   const std::string & create_symbol = "get_plugin_parameters_description");
 
+RppPtr<params::RppParameters_T> load_cpp_plugin_parameters_description(
+  const std::string & shared_library_path,
+  const std::string & create_symbol = "get_plugin_parameters_description");
+
 RppPtr<params::RppComponents_T> load_cpp_plugin_component_spec(
   const PluginInfo & info,
   const std::string & create_symbol = "get_plugin_components");
@@ -75,6 +79,18 @@ RppPtr<BaseType> load_from_shared_library__(
   if (handle == nullptr) {
     throw std::runtime_error(std::string("dlopen failed for '") +
               shared_library_path_abs + "': " + dlerror());
+  }
+
+  dlerror();
+  using AbiVersionFn = std::uint32_t (*)();
+  const auto abi_version = reinterpret_cast<AbiVersionFn>(dlsym(handle,
+      "rpp_cpp_plugin_abi_version"));
+  const char * abi_error = dlerror();
+  if (abi_error != nullptr || abi_version == nullptr || abi_version() != cpp_plugin_abi_version) {
+    dlclose(handle);
+    throw std::runtime_error(
+            "Incompatible RPP C++ plugin ABI in '" + shared_library_path_abs +
+            "'. Rebuild the plugin or adapter with the current rpp_cpp headers.");
   }
 
   dlerror();

@@ -199,6 +199,11 @@ public:
     return matches.front().string();
   }
 
+  /// Resolve the selected configuration and the script's ROS interface prefix.
+  ScriptRuntimeSettings resolve_script_runtime_settings(
+    const std::string & library, const std::string & script_name,
+    const std::string & configuration_name = {}, std::string namespace_name = "");
+
   std::variant<ComponentRecord, LinkedComponentRecord>
   load_component_info(const std::string & component_path)
   {

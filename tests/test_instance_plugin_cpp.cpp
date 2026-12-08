@@ -221,6 +221,9 @@ protected:
     test_data_dir = std::getenv("TEST_DATA_DIR");
     test_lib = "test_lib";
     data_manager = std::make_unique<rpp::RppDataManager>(rpp_home_dir);
+    const auto fixture = data_manager->get_plugin_info_from_lib("test_lib::DataInterfaceCpp");
+    ASSERT_NO_THROW((void)rpp::load_cpp_plugin_component_spec(fixture))
+      << "Regenerate the test fixture with rpp_testing/scripts/build_rpp_autogen.sh --local.";
     initialization_successful = true;
   }
 
@@ -771,6 +774,13 @@ TEST_F(PythonAdapterTest, TestPluginAdapterWithPythonPlugin) {
     ASSERT_TRUE(plugin_client_raw->connect_adapter_client__(*context));
     auto runtime_client = std::make_unique<rpp::RpcControlClient>(*context);
 
+    rpp::params::Parameters applied;
+    const auto overridden = runtime_client->override_parameters(
+      "test_connection", rpp::params::Parameters({{"validate_threshold", 7}}), &applied);
+    ASSERT_TRUE(overridden.success) << overridden.message;
+    EXPECT_TRUE(std::holds_alternative<double>(applied.as_map().at("validate_threshold").value));
+    EXPECT_DOUBLE_EQ(applied.get<double>("validate_threshold"), 7.0);
+
     auto configured = runtime_client->configure_component("test_connection");
     ASSERT_TRUE(configured.success) << configured.message;
 
@@ -784,7 +794,9 @@ TEST_F(PythonAdapterTest, TestPluginAdapterWithPythonPlugin) {
     ASSERT_FALSE(is_valid);
 
     odom_msg.pose().position().x() = 6.0;
+    EXPECT_FALSE(plugin_client->validate(odom_msg));
 
+    odom_msg.pose().position().x() = 8.0;
     is_valid = plugin_client->validate(odom_msg);
 
     auto cleaned = runtime_client->cleanup_component("test_connection");

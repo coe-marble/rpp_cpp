@@ -209,6 +209,9 @@ ScriptDescription ScriptDescription::from_json(
   description.language = get_safe_string_from_json(j, "Language", "");
   description.active_configuration = get_safe_string_from_json(
         j, "ActiveConfiguration", "");
+  if (j.contains("RuntimeName")) {
+    description.runtime_name = j.at("RuntimeName").get<std::string>();
+  }
   if (j.contains("Configurations") && j["Configurations"].is_object()) {
     for (const auto & [configuration_name, configuration_json] :
       j["Configurations"].items())

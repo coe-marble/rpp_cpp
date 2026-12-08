@@ -7,6 +7,7 @@
 #include "rpp_cpp/context.hpp"
 #include "rpp_cpp/external_component_process.hpp"
 #include "rpp_cpp/logger.hpp"
+#include "rpp_cpp/plugin_loader.hpp"
 
 namespace rpp
 {
@@ -303,7 +304,7 @@ std::optional<CallbackResult> BasicSlotManager<Threading>::begin(
 template<class Threading>
 CallbackResult BasicSlotManager<Threading>::finish(
   Entry & item, LifecycleState state,
-  CallbackResult result)
+  CallbackResult result, std::optional<bool> restore_callability)
 {
   std::optional<std::string> operation;
   {
@@ -312,7 +313,8 @@ CallbackResult BasicSlotManager<Threading>::finish(
     item.info.last_result = result;
     operation = std::move(item.info.transition);
     item.info.transition.reset();
-    item.info.callable = state == LifecycleState::ACTIVE && result.success;
+    item.info.callable = restore_callability.value_or(
+      state == LifecycleState::ACTIVE && result.success);
   }
   if (operation) {log_lifecycle_result(lifecycle_logger_, *operation, item.info.name, result);}
   return result;
@@ -373,6 +375,105 @@ typename BasicSlotManager<Threading>::ComponentData & BasicSlotManager<Threading
     throw LifecycleError("The component has been released or replaced");
   }
   return *component;
+}
+
+template<class Threading>
+params::Parameters BasicSlotManager<Threading>::get_parameters(
+  const std::string & name, std::string_view expected_instance_id) const
+{
+  std::lock_guard<typename Threading::Mutex> gate(slot_mutex_);
+  const auto item = entry_unlocked(name);
+  const auto * component = item->component.get();
+  if (!component || component->resources_released_ ||
+    (!expected_instance_id.empty() && item->info.instance_id != expected_instance_id))
+  {
+    throw LifecycleError("The component has been unloaded or replaced: " + name);
+  }
+  std::lock_guard<typename Threading::Mutex> parameters(component->parameter_mutex_);
+  return component->parameters_;
+}
+
+template<class Threading>
+CallbackResult BasicSlotManager<Threading>::override_parameters(
+  const std::string & name, const params::Parameters & overrides,
+  Timeout timeout, std::string_view expected_instance_id)
+{
+  if (has_local_call()) {
+    return CallbackResult::failure("Cannot manage a slot from inside its guarded call");
+  }
+  if (registration_validation_in_progress_) {
+    return CallbackResult::failure("Cannot mutate a slot from its registration validator");
+  }
+  const auto item = entry(name);
+  auto * component = item->component.get();
+  if (!component || component->resources_released_ || !component->instance_ ||
+    (!expected_instance_id.empty() && item->info.instance_id != expected_instance_id))
+  {
+    return CallbackResult::failure("The component has been unloaded or replaced: " + name);
+  }
+  const auto state = item->info.state;
+  const bool callable = item->info.callable;
+  auto rejected = begin(*item, "override parameters",
+      {LifecycleState::UNCONFIGURED, LifecycleState::INACTIVE, LifecycleState::ACTIVE});
+  if (rejected) {return *rejected;}
+  auto result = capture("override parameters", [&] {
+        if (overrides.as_map().empty()) {return CallbackResult{};}
+        auto drained = drain(*item, timeout);
+        if (!drained.success) {return drained;}
+        if (component->external_component_process_) {
+          const auto * adapter = dynamic_cast<const ClientAdapter *>(component->instance_.get());
+          if (!adapter) {return CallbackResult::failure("Remote component has no client adapter");}
+          params::Parameters applied;
+          auto accepted = component->external_component_process_->override_parameters(
+          adapter->get_info_adapter_client__().connection_name, overrides, applied);
+          if (accepted.success) {
+            std::lock_guard<typename Threading::Mutex> lock(component->parameter_mutex_);
+            auto values = component->parameters_.as_map();
+            for (const auto & [key, value] : applied.as_map()) {
+              values.insert_or_assign(key, value);
+            }
+            component->parameters_ = params::Parameters(std::move(values));
+          }
+          return accepted;
+        }
+        auto values = get_parameters(name, expected_instance_id).as_map();
+        auto & descriptions = component->parameter_descriptions_;
+        if (!descriptions && !component->parameter_library_path_.empty()) {
+          descriptions = load_cpp_plugin_parameters_description(component->parameter_library_path_);
+        }
+        std::map<std::string, params::ParameterValue> converted;
+        for (const auto & [key, value] : overrides.as_map()) {
+          const auto parameter = values.find(key);
+          if (parameter == values.end()) {
+            return CallbackResult::failure("Unknown parameter '" + key + "'");
+          }
+          if (!descriptions) {
+            return CallbackResult::failure("No typed declaration for parameter '" + key + "'");
+          }
+          const auto declaration = std::find_if(
+          descriptions->begin(), descriptions->end(),
+            [&](const auto & description) {return description.name == key;});
+          if (declaration == descriptions->end() || !declaration->convert) {
+            return CallbackResult::failure("No typed declaration for parameter '" + key + "'");
+          }
+          try {
+            auto typed = declaration->convert(value);
+            parameter->second = typed;
+            converted.emplace(key, std::move(typed));
+          } catch (const std::exception & error) {
+            return CallbackResult::failure("Parameter '" + key + "': " + error.what());
+          }
+        }
+        params::Parameters updated(std::move(values));
+        auto accepted = component->instance_->on_override_parameters(
+        params::Parameters(std::move(converted)));
+        if (accepted.success) {
+          std::lock_guard<typename Threading::Mutex> lock(component->parameter_mutex_);
+          component->parameters_ = std::move(updated);
+        }
+        return accepted;
+    });
+  return finish(*item, state, std::move(result), callable);
 }
 
 template<class Threading>

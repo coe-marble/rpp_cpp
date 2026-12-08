@@ -221,6 +221,9 @@ construct_component(
   auto component = std::make_unique<ComponentData>(std::move(instance), std::move(*parameters),
     std::move(process), std::move(slot_managers), build_options_->clock, native,
     build_options_->parameter_context);
+  if (native && !plugin_info.plugin_metadata.parameters.empty()) {
+    component->parameter_library_path_ = plugin_info.plugin_shared_library_path;
+  }
   component->component_name_ = record.name;
   component->component_reference_ = record.folder;
   component->plugin_type_ = record.plugin_type;

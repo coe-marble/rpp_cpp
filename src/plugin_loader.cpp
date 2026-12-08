@@ -7,9 +7,15 @@ RppPtr<params::RppParameters_T> load_cpp_plugin_parameters_description(
   const PluginInfo & info,
   const std::string & create_symbol)
 {
-  auto plugin_ptr = load_from_shared_library__<params::RppParameters_T>(
-        info.plugin_shared_library_path, create_symbol, false, true);
-  return plugin_ptr;
+  return load_cpp_plugin_parameters_description(info.plugin_shared_library_path, create_symbol);
+}
+
+RppPtr<params::RppParameters_T> load_cpp_plugin_parameters_description(
+  const std::string & shared_library_path,
+  const std::string & create_symbol)
+{
+  return load_from_shared_library__<params::RppParameters_T>(
+    shared_library_path, create_symbol, false, true);
 }
 
 RppPtr<params::RppComponents_T> load_cpp_plugin_component_spec(

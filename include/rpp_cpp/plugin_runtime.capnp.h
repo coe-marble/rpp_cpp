@@ -51,6 +51,10 @@ CAPNP_DECLARE_SCHEMA(a001e491d0edccef);
 CAPNP_DECLARE_SCHEMA(f21e17c872d05d5f);
 CAPNP_DECLARE_SCHEMA(c16b9d923c7af9df);
 CAPNP_DECLARE_SCHEMA(d2f1b4a16ed6cfea);
+CAPNP_DECLARE_SCHEMA(d6842deb21c64644);
+CAPNP_DECLARE_SCHEMA(dbc580964449964c);
+CAPNP_DECLARE_SCHEMA(d007894c57fc7ac1);
+CAPNP_DECLARE_SCHEMA(a4e7758d98d8a9a8);
 CAPNP_DECLARE_SCHEMA(bc71ab9a6fde48a0);
 CAPNP_DECLARE_SCHEMA(a52ea179cbcf660a);
 CAPNP_DECLARE_SCHEMA(d1ddb287743e001f);
@@ -100,6 +104,8 @@ struct PluginRuntime {
   struct ReloadComponentResults;
   struct SwitchComponentsParams;
   struct SwitchComponentsResults;
+  struct OverrideParametersParams;
+  struct OverrideParametersResults;
 
   #if !CAPNP_LITE
   struct _capnpPrivate {
@@ -529,6 +535,75 @@ struct PluginRuntime::SwitchComponentsResults {
   };
 };
 
+struct PluginRuntime::OverrideParametersParams {
+  OverrideParametersParams() = delete;
+
+  class Reader;
+  class Builder;
+  class Pipeline;
+
+  struct _capnpPrivate {
+    CAPNP_DECLARE_STRUCT_HEADER(d6842deb21c64644, 0, 2)
+    #if !CAPNP_LITE
+    static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
+    #endif  // !CAPNP_LITE
+  };
+};
+
+struct PluginRuntime::OverrideParametersResults {
+  OverrideParametersResults() = delete;
+
+  class Reader;
+  class Builder;
+  class Pipeline;
+
+  struct _capnpPrivate {
+    CAPNP_DECLARE_STRUCT_HEADER(dbc580964449964c, 0, 2)
+    #if !CAPNP_LITE
+    static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
+    #endif  // !CAPNP_LITE
+  };
+};
+
+struct ParameterEntry {
+  ParameterEntry() = delete;
+
+  class Reader;
+  class Builder;
+  class Pipeline;
+
+  struct _capnpPrivate {
+    CAPNP_DECLARE_STRUCT_HEADER(d007894c57fc7ac1, 0, 2)
+    #if !CAPNP_LITE
+    static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
+    #endif  // !CAPNP_LITE
+  };
+};
+
+struct ParameterValue {
+  ParameterValue() = delete;
+
+  class Reader;
+  class Builder;
+  class Pipeline;
+  enum Which: uint16_t {
+    NULL_,
+    BOOLEAN,
+    INTEGER,
+    FLOATING_POINT,
+    TEXT,
+    ARRAY,
+    OBJECT,
+  };
+
+  struct _capnpPrivate {
+    CAPNP_DECLARE_STRUCT_HEADER(a4e7758d98d8a9a8, 2, 1)
+    #if !CAPNP_LITE
+    static constexpr ::capnp::_::RawBrandedSchema const* brand() { return &schema->defaultBrand; }
+    #endif  // !CAPNP_LITE
+  };
+};
+
 struct LifecycleResult {
   LifecycleResult() = delete;
 
@@ -653,6 +728,8 @@ public:
       ::kj::Maybe< ::capnp::MessageSize> sizeHint = nullptr);
   ::capnp::Request< ::rpp::runtime::PluginRuntime::SwitchComponentsParams,  ::rpp::runtime::PluginRuntime::SwitchComponentsResults> switchComponentsRequest(
       ::kj::Maybe< ::capnp::MessageSize> sizeHint = nullptr);
+  ::capnp::Request< ::rpp::runtime::PluginRuntime::OverrideParametersParams,  ::rpp::runtime::PluginRuntime::OverrideParametersResults> overrideParametersRequest(
+      ::kj::Maybe< ::capnp::MessageSize> sizeHint = nullptr);
 
 protected:
   Client() = default;
@@ -725,6 +802,10 @@ protected:
   typedef  ::rpp::runtime::PluginRuntime::SwitchComponentsResults SwitchComponentsResults;
   typedef ::capnp::CallContext<SwitchComponentsParams, SwitchComponentsResults> SwitchComponentsContext;
   virtual ::kj::Promise<void> switchComponents(SwitchComponentsContext context);
+  typedef  ::rpp::runtime::PluginRuntime::OverrideParametersParams OverrideParametersParams;
+  typedef  ::rpp::runtime::PluginRuntime::OverrideParametersResults OverrideParametersResults;
+  typedef ::capnp::CallContext<OverrideParametersParams, OverrideParametersResults> OverrideParametersContext;
+  virtual ::kj::Promise<void> overrideParameters(OverrideParametersContext context);
 
   inline  ::rpp::runtime::PluginRuntime::Client thisCap() {
     return ::capnp::Capability::Server::thisCap()
@@ -2992,6 +3073,418 @@ private:
 };
 #endif  // !CAPNP_LITE
 
+class PluginRuntime::OverrideParametersParams::Reader {
+public:
+  typedef OverrideParametersParams Reads;
+
+  Reader() = default;
+  inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
+
+  inline ::capnp::MessageSize totalSize() const {
+    return _reader.totalSize().asPublic();
+  }
+
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const {
+    return ::capnp::_::structString(_reader, *_capnpPrivate::brand());
+  }
+#endif  // !CAPNP_LITE
+
+  inline bool hasInstanceId() const;
+  inline  ::capnp::Text::Reader getInstanceId() const;
+
+  inline bool hasOverrides() const;
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader getOverrides() const;
+
+private:
+  ::capnp::_::StructReader _reader;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::List;
+  friend class ::capnp::MessageBuilder;
+  friend class ::capnp::Orphanage;
+};
+
+class PluginRuntime::OverrideParametersParams::Builder {
+public:
+  typedef OverrideParametersParams Builds;
+
+  Builder() = delete;  // Deleted to discourage incorrect usage.
+                       // You can explicitly initialize to nullptr instead.
+  inline Builder(decltype(nullptr)) {}
+  inline explicit Builder(::capnp::_::StructBuilder base): _builder(base) {}
+  inline operator Reader() const { return Reader(_builder.asReader()); }
+  inline Reader asReader() const { return *this; }
+
+  inline ::capnp::MessageSize totalSize() const { return asReader().totalSize(); }
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const { return asReader().toString(); }
+#endif  // !CAPNP_LITE
+
+  inline bool hasInstanceId();
+  inline  ::capnp::Text::Builder getInstanceId();
+  inline void setInstanceId( ::capnp::Text::Reader value);
+  inline  ::capnp::Text::Builder initInstanceId(unsigned int size);
+  inline void adoptInstanceId(::capnp::Orphan< ::capnp::Text>&& value);
+  inline ::capnp::Orphan< ::capnp::Text> disownInstanceId();
+
+  inline bool hasOverrides();
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder getOverrides();
+  inline void setOverrides( ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader value);
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder initOverrides(unsigned int size);
+  inline void adoptOverrides(::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>&& value);
+  inline ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>> disownOverrides();
+
+private:
+  ::capnp::_::StructBuilder _builder;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  friend class ::capnp::Orphanage;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+};
+
+#if !CAPNP_LITE
+class PluginRuntime::OverrideParametersParams::Pipeline {
+public:
+  typedef OverrideParametersParams Pipelines;
+
+  inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
+  inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
+      : _typeless(kj::mv(typeless)) {}
+
+private:
+  ::capnp::AnyPointer::Pipeline _typeless;
+  friend class ::capnp::PipelineHook;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+};
+#endif  // !CAPNP_LITE
+
+class PluginRuntime::OverrideParametersResults::Reader {
+public:
+  typedef OverrideParametersResults Reads;
+
+  Reader() = default;
+  inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
+
+  inline ::capnp::MessageSize totalSize() const {
+    return _reader.totalSize().asPublic();
+  }
+
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const {
+    return ::capnp::_::structString(_reader, *_capnpPrivate::brand());
+  }
+#endif  // !CAPNP_LITE
+
+  inline bool hasResult() const;
+  inline  ::rpp::runtime::LifecycleResult::Reader getResult() const;
+
+  inline bool hasParameters() const;
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader getParameters() const;
+
+private:
+  ::capnp::_::StructReader _reader;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::List;
+  friend class ::capnp::MessageBuilder;
+  friend class ::capnp::Orphanage;
+};
+
+class PluginRuntime::OverrideParametersResults::Builder {
+public:
+  typedef OverrideParametersResults Builds;
+
+  Builder() = delete;  // Deleted to discourage incorrect usage.
+                       // You can explicitly initialize to nullptr instead.
+  inline Builder(decltype(nullptr)) {}
+  inline explicit Builder(::capnp::_::StructBuilder base): _builder(base) {}
+  inline operator Reader() const { return Reader(_builder.asReader()); }
+  inline Reader asReader() const { return *this; }
+
+  inline ::capnp::MessageSize totalSize() const { return asReader().totalSize(); }
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const { return asReader().toString(); }
+#endif  // !CAPNP_LITE
+
+  inline bool hasResult();
+  inline  ::rpp::runtime::LifecycleResult::Builder getResult();
+  inline void setResult( ::rpp::runtime::LifecycleResult::Reader value);
+  inline  ::rpp::runtime::LifecycleResult::Builder initResult();
+  inline void adoptResult(::capnp::Orphan< ::rpp::runtime::LifecycleResult>&& value);
+  inline ::capnp::Orphan< ::rpp::runtime::LifecycleResult> disownResult();
+
+  inline bool hasParameters();
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder getParameters();
+  inline void setParameters( ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader value);
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder initParameters(unsigned int size);
+  inline void adoptParameters(::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>&& value);
+  inline ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>> disownParameters();
+
+private:
+  ::capnp::_::StructBuilder _builder;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  friend class ::capnp::Orphanage;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+};
+
+#if !CAPNP_LITE
+class PluginRuntime::OverrideParametersResults::Pipeline {
+public:
+  typedef OverrideParametersResults Pipelines;
+
+  inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
+  inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
+      : _typeless(kj::mv(typeless)) {}
+
+  inline  ::rpp::runtime::LifecycleResult::Pipeline getResult();
+private:
+  ::capnp::AnyPointer::Pipeline _typeless;
+  friend class ::capnp::PipelineHook;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+};
+#endif  // !CAPNP_LITE
+
+class ParameterEntry::Reader {
+public:
+  typedef ParameterEntry Reads;
+
+  Reader() = default;
+  inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
+
+  inline ::capnp::MessageSize totalSize() const {
+    return _reader.totalSize().asPublic();
+  }
+
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const {
+    return ::capnp::_::structString(_reader, *_capnpPrivate::brand());
+  }
+#endif  // !CAPNP_LITE
+
+  inline bool hasName() const;
+  inline  ::capnp::Text::Reader getName() const;
+
+  inline bool hasValue() const;
+  inline  ::rpp::runtime::ParameterValue::Reader getValue() const;
+
+private:
+  ::capnp::_::StructReader _reader;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::List;
+  friend class ::capnp::MessageBuilder;
+  friend class ::capnp::Orphanage;
+};
+
+class ParameterEntry::Builder {
+public:
+  typedef ParameterEntry Builds;
+
+  Builder() = delete;  // Deleted to discourage incorrect usage.
+                       // You can explicitly initialize to nullptr instead.
+  inline Builder(decltype(nullptr)) {}
+  inline explicit Builder(::capnp::_::StructBuilder base): _builder(base) {}
+  inline operator Reader() const { return Reader(_builder.asReader()); }
+  inline Reader asReader() const { return *this; }
+
+  inline ::capnp::MessageSize totalSize() const { return asReader().totalSize(); }
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const { return asReader().toString(); }
+#endif  // !CAPNP_LITE
+
+  inline bool hasName();
+  inline  ::capnp::Text::Builder getName();
+  inline void setName( ::capnp::Text::Reader value);
+  inline  ::capnp::Text::Builder initName(unsigned int size);
+  inline void adoptName(::capnp::Orphan< ::capnp::Text>&& value);
+  inline ::capnp::Orphan< ::capnp::Text> disownName();
+
+  inline bool hasValue();
+  inline  ::rpp::runtime::ParameterValue::Builder getValue();
+  inline void setValue( ::rpp::runtime::ParameterValue::Reader value);
+  inline  ::rpp::runtime::ParameterValue::Builder initValue();
+  inline void adoptValue(::capnp::Orphan< ::rpp::runtime::ParameterValue>&& value);
+  inline ::capnp::Orphan< ::rpp::runtime::ParameterValue> disownValue();
+
+private:
+  ::capnp::_::StructBuilder _builder;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  friend class ::capnp::Orphanage;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+};
+
+#if !CAPNP_LITE
+class ParameterEntry::Pipeline {
+public:
+  typedef ParameterEntry Pipelines;
+
+  inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
+  inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
+      : _typeless(kj::mv(typeless)) {}
+
+  inline  ::rpp::runtime::ParameterValue::Pipeline getValue();
+private:
+  ::capnp::AnyPointer::Pipeline _typeless;
+  friend class ::capnp::PipelineHook;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+};
+#endif  // !CAPNP_LITE
+
+class ParameterValue::Reader {
+public:
+  typedef ParameterValue Reads;
+
+  Reader() = default;
+  inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
+
+  inline ::capnp::MessageSize totalSize() const {
+    return _reader.totalSize().asPublic();
+  }
+
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const {
+    return ::capnp::_::structString(_reader, *_capnpPrivate::brand());
+  }
+#endif  // !CAPNP_LITE
+
+  inline Which which() const;
+  inline bool isNull() const;
+  inline  ::capnp::Void getNull() const;
+
+  inline bool isBoolean() const;
+  inline bool getBoolean() const;
+
+  inline bool isInteger() const;
+  inline  ::int64_t getInteger() const;
+
+  inline bool isFloatingPoint() const;
+  inline double getFloatingPoint() const;
+
+  inline bool isText() const;
+  inline bool hasText() const;
+  inline  ::capnp::Text::Reader getText() const;
+
+  inline bool isArray() const;
+  inline bool hasArray() const;
+  inline  ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>::Reader getArray() const;
+
+  inline bool isObject() const;
+  inline bool hasObject() const;
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader getObject() const;
+
+private:
+  ::capnp::_::StructReader _reader;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::List;
+  friend class ::capnp::MessageBuilder;
+  friend class ::capnp::Orphanage;
+};
+
+class ParameterValue::Builder {
+public:
+  typedef ParameterValue Builds;
+
+  Builder() = delete;  // Deleted to discourage incorrect usage.
+                       // You can explicitly initialize to nullptr instead.
+  inline Builder(decltype(nullptr)) {}
+  inline explicit Builder(::capnp::_::StructBuilder base): _builder(base) {}
+  inline operator Reader() const { return Reader(_builder.asReader()); }
+  inline Reader asReader() const { return *this; }
+
+  inline ::capnp::MessageSize totalSize() const { return asReader().totalSize(); }
+#if !CAPNP_LITE
+  inline ::kj::StringTree toString() const { return asReader().toString(); }
+#endif  // !CAPNP_LITE
+
+  inline Which which();
+  inline bool isNull();
+  inline  ::capnp::Void getNull();
+  inline void setNull( ::capnp::Void value = ::capnp::VOID);
+
+  inline bool isBoolean();
+  inline bool getBoolean();
+  inline void setBoolean(bool value);
+
+  inline bool isInteger();
+  inline  ::int64_t getInteger();
+  inline void setInteger( ::int64_t value);
+
+  inline bool isFloatingPoint();
+  inline double getFloatingPoint();
+  inline void setFloatingPoint(double value);
+
+  inline bool isText();
+  inline bool hasText();
+  inline  ::capnp::Text::Builder getText();
+  inline void setText( ::capnp::Text::Reader value);
+  inline  ::capnp::Text::Builder initText(unsigned int size);
+  inline void adoptText(::capnp::Orphan< ::capnp::Text>&& value);
+  inline ::capnp::Orphan< ::capnp::Text> disownText();
+
+  inline bool isArray();
+  inline bool hasArray();
+  inline  ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>::Builder getArray();
+  inline void setArray( ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>::Reader value);
+  inline  ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>::Builder initArray(unsigned int size);
+  inline void adoptArray(::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>>&& value);
+  inline ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>> disownArray();
+
+  inline bool isObject();
+  inline bool hasObject();
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder getObject();
+  inline void setObject( ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader value);
+  inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder initObject(unsigned int size);
+  inline void adoptObject(::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>&& value);
+  inline ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>> disownObject();
+
+private:
+  ::capnp::_::StructBuilder _builder;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+  friend class ::capnp::Orphanage;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::_::PointerHelpers;
+};
+
+#if !CAPNP_LITE
+class ParameterValue::Pipeline {
+public:
+  typedef ParameterValue Pipelines;
+
+  inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
+  inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
+      : _typeless(kj::mv(typeless)) {}
+
+private:
+  ::capnp::AnyPointer::Pipeline _typeless;
+  friend class ::capnp::PipelineHook;
+  template <typename, ::capnp::Kind>
+  friend struct ::capnp::ToDynamic_;
+};
+#endif  // !CAPNP_LITE
+
 class LifecycleResult::Reader {
 public:
   typedef LifecycleResult Reads;
@@ -4434,6 +4927,495 @@ inline void PluginRuntime::SwitchComponentsResults::Builder::adoptResult(
 }
 inline ::capnp::Orphan< ::rpp::runtime::LifecycleResult> PluginRuntime::SwitchComponentsResults::Builder::disownResult() {
   return ::capnp::_::PointerHelpers< ::rpp::runtime::LifecycleResult>::disown(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+
+inline bool PluginRuntime::OverrideParametersParams::Reader::hasInstanceId() const {
+  return !_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline bool PluginRuntime::OverrideParametersParams::Builder::hasInstanceId() {
+  return !_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline  ::capnp::Text::Reader PluginRuntime::OverrideParametersParams::Reader::getInstanceId() const {
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline  ::capnp::Text::Builder PluginRuntime::OverrideParametersParams::Builder::getInstanceId() {
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline void PluginRuntime::OverrideParametersParams::Builder::setInstanceId( ::capnp::Text::Reader value) {
+  ::capnp::_::PointerHelpers< ::capnp::Text>::set(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), value);
+}
+inline  ::capnp::Text::Builder PluginRuntime::OverrideParametersParams::Builder::initInstanceId(unsigned int size) {
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::init(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), size);
+}
+inline void PluginRuntime::OverrideParametersParams::Builder::adoptInstanceId(
+    ::capnp::Orphan< ::capnp::Text>&& value) {
+  ::capnp::_::PointerHelpers< ::capnp::Text>::adopt(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::capnp::Text> PluginRuntime::OverrideParametersParams::Builder::disownInstanceId() {
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::disown(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+
+inline bool PluginRuntime::OverrideParametersParams::Reader::hasOverrides() const {
+  return !_reader.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS).isNull();
+}
+inline bool PluginRuntime::OverrideParametersParams::Builder::hasOverrides() {
+  return !_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS).isNull();
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader PluginRuntime::OverrideParametersParams::Reader::getOverrides() const {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::get(_reader.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder PluginRuntime::OverrideParametersParams::Builder::getOverrides() {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::get(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+inline void PluginRuntime::OverrideParametersParams::Builder::setOverrides( ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader value) {
+  ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::set(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS), value);
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder PluginRuntime::OverrideParametersParams::Builder::initOverrides(unsigned int size) {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::init(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS), size);
+}
+inline void PluginRuntime::OverrideParametersParams::Builder::adoptOverrides(
+    ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>&& value) {
+  ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::adopt(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>> PluginRuntime::OverrideParametersParams::Builder::disownOverrides() {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::disown(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+
+inline bool PluginRuntime::OverrideParametersResults::Reader::hasResult() const {
+  return !_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline bool PluginRuntime::OverrideParametersResults::Builder::hasResult() {
+  return !_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline  ::rpp::runtime::LifecycleResult::Reader PluginRuntime::OverrideParametersResults::Reader::getResult() const {
+  return ::capnp::_::PointerHelpers< ::rpp::runtime::LifecycleResult>::get(_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline  ::rpp::runtime::LifecycleResult::Builder PluginRuntime::OverrideParametersResults::Builder::getResult() {
+  return ::capnp::_::PointerHelpers< ::rpp::runtime::LifecycleResult>::get(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+#if !CAPNP_LITE
+inline  ::rpp::runtime::LifecycleResult::Pipeline PluginRuntime::OverrideParametersResults::Pipeline::getResult() {
+  return  ::rpp::runtime::LifecycleResult::Pipeline(_typeless.getPointerField(0));
+}
+#endif  // !CAPNP_LITE
+inline void PluginRuntime::OverrideParametersResults::Builder::setResult( ::rpp::runtime::LifecycleResult::Reader value) {
+  ::capnp::_::PointerHelpers< ::rpp::runtime::LifecycleResult>::set(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), value);
+}
+inline  ::rpp::runtime::LifecycleResult::Builder PluginRuntime::OverrideParametersResults::Builder::initResult() {
+  return ::capnp::_::PointerHelpers< ::rpp::runtime::LifecycleResult>::init(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline void PluginRuntime::OverrideParametersResults::Builder::adoptResult(
+    ::capnp::Orphan< ::rpp::runtime::LifecycleResult>&& value) {
+  ::capnp::_::PointerHelpers< ::rpp::runtime::LifecycleResult>::adopt(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::rpp::runtime::LifecycleResult> PluginRuntime::OverrideParametersResults::Builder::disownResult() {
+  return ::capnp::_::PointerHelpers< ::rpp::runtime::LifecycleResult>::disown(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+
+inline bool PluginRuntime::OverrideParametersResults::Reader::hasParameters() const {
+  return !_reader.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS).isNull();
+}
+inline bool PluginRuntime::OverrideParametersResults::Builder::hasParameters() {
+  return !_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS).isNull();
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader PluginRuntime::OverrideParametersResults::Reader::getParameters() const {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::get(_reader.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder PluginRuntime::OverrideParametersResults::Builder::getParameters() {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::get(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+inline void PluginRuntime::OverrideParametersResults::Builder::setParameters( ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader value) {
+  ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::set(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS), value);
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder PluginRuntime::OverrideParametersResults::Builder::initParameters(unsigned int size) {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::init(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS), size);
+}
+inline void PluginRuntime::OverrideParametersResults::Builder::adoptParameters(
+    ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>&& value) {
+  ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::adopt(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>> PluginRuntime::OverrideParametersResults::Builder::disownParameters() {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::disown(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+
+inline bool ParameterEntry::Reader::hasName() const {
+  return !_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline bool ParameterEntry::Builder::hasName() {
+  return !_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline  ::capnp::Text::Reader ParameterEntry::Reader::getName() const {
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline  ::capnp::Text::Builder ParameterEntry::Builder::getName() {
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline void ParameterEntry::Builder::setName( ::capnp::Text::Reader value) {
+  ::capnp::_::PointerHelpers< ::capnp::Text>::set(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), value);
+}
+inline  ::capnp::Text::Builder ParameterEntry::Builder::initName(unsigned int size) {
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::init(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), size);
+}
+inline void ParameterEntry::Builder::adoptName(
+    ::capnp::Orphan< ::capnp::Text>&& value) {
+  ::capnp::_::PointerHelpers< ::capnp::Text>::adopt(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::capnp::Text> ParameterEntry::Builder::disownName() {
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::disown(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+
+inline bool ParameterEntry::Reader::hasValue() const {
+  return !_reader.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS).isNull();
+}
+inline bool ParameterEntry::Builder::hasValue() {
+  return !_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS).isNull();
+}
+inline  ::rpp::runtime::ParameterValue::Reader ParameterEntry::Reader::getValue() const {
+  return ::capnp::_::PointerHelpers< ::rpp::runtime::ParameterValue>::get(_reader.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+inline  ::rpp::runtime::ParameterValue::Builder ParameterEntry::Builder::getValue() {
+  return ::capnp::_::PointerHelpers< ::rpp::runtime::ParameterValue>::get(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+#if !CAPNP_LITE
+inline  ::rpp::runtime::ParameterValue::Pipeline ParameterEntry::Pipeline::getValue() {
+  return  ::rpp::runtime::ParameterValue::Pipeline(_typeless.getPointerField(1));
+}
+#endif  // !CAPNP_LITE
+inline void ParameterEntry::Builder::setValue( ::rpp::runtime::ParameterValue::Reader value) {
+  ::capnp::_::PointerHelpers< ::rpp::runtime::ParameterValue>::set(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS), value);
+}
+inline  ::rpp::runtime::ParameterValue::Builder ParameterEntry::Builder::initValue() {
+  return ::capnp::_::PointerHelpers< ::rpp::runtime::ParameterValue>::init(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+inline void ParameterEntry::Builder::adoptValue(
+    ::capnp::Orphan< ::rpp::runtime::ParameterValue>&& value) {
+  ::capnp::_::PointerHelpers< ::rpp::runtime::ParameterValue>::adopt(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::rpp::runtime::ParameterValue> ParameterEntry::Builder::disownValue() {
+  return ::capnp::_::PointerHelpers< ::rpp::runtime::ParameterValue>::disown(_builder.getPointerField(
+      ::capnp::bounded<1>() * ::capnp::POINTERS));
+}
+
+inline  ::rpp::runtime::ParameterValue::Which ParameterValue::Reader::which() const {
+  return _reader.getDataField<Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS);
+}
+inline  ::rpp::runtime::ParameterValue::Which ParameterValue::Builder::which() {
+  return _builder.getDataField<Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS);
+}
+
+inline bool ParameterValue::Reader::isNull() const {
+  return which() == ParameterValue::NULL_;
+}
+inline bool ParameterValue::Builder::isNull() {
+  return which() == ParameterValue::NULL_;
+}
+inline  ::capnp::Void ParameterValue::Reader::getNull() const {
+  KJ_IREQUIRE((which() == ParameterValue::NULL_),
+              "Must check which() before get()ing a union member.");
+  return _reader.getDataField< ::capnp::Void>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS);
+}
+
+inline  ::capnp::Void ParameterValue::Builder::getNull() {
+  KJ_IREQUIRE((which() == ParameterValue::NULL_),
+              "Must check which() before get()ing a union member.");
+  return _builder.getDataField< ::capnp::Void>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS);
+}
+inline void ParameterValue::Builder::setNull( ::capnp::Void value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::NULL_);
+  _builder.setDataField< ::capnp::Void>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool ParameterValue::Reader::isBoolean() const {
+  return which() == ParameterValue::BOOLEAN;
+}
+inline bool ParameterValue::Builder::isBoolean() {
+  return which() == ParameterValue::BOOLEAN;
+}
+inline bool ParameterValue::Reader::getBoolean() const {
+  KJ_IREQUIRE((which() == ParameterValue::BOOLEAN),
+              "Must check which() before get()ing a union member.");
+  return _reader.getDataField<bool>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS);
+}
+
+inline bool ParameterValue::Builder::getBoolean() {
+  KJ_IREQUIRE((which() == ParameterValue::BOOLEAN),
+              "Must check which() before get()ing a union member.");
+  return _builder.getDataField<bool>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS);
+}
+inline void ParameterValue::Builder::setBoolean(bool value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::BOOLEAN);
+  _builder.setDataField<bool>(
+      ::capnp::bounded<16>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool ParameterValue::Reader::isInteger() const {
+  return which() == ParameterValue::INTEGER;
+}
+inline bool ParameterValue::Builder::isInteger() {
+  return which() == ParameterValue::INTEGER;
+}
+inline  ::int64_t ParameterValue::Reader::getInteger() const {
+  KJ_IREQUIRE((which() == ParameterValue::INTEGER),
+              "Must check which() before get()ing a union member.");
+  return _reader.getDataField< ::int64_t>(
+      ::capnp::bounded<1>() * ::capnp::ELEMENTS);
+}
+
+inline  ::int64_t ParameterValue::Builder::getInteger() {
+  KJ_IREQUIRE((which() == ParameterValue::INTEGER),
+              "Must check which() before get()ing a union member.");
+  return _builder.getDataField< ::int64_t>(
+      ::capnp::bounded<1>() * ::capnp::ELEMENTS);
+}
+inline void ParameterValue::Builder::setInteger( ::int64_t value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::INTEGER);
+  _builder.setDataField< ::int64_t>(
+      ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool ParameterValue::Reader::isFloatingPoint() const {
+  return which() == ParameterValue::FLOATING_POINT;
+}
+inline bool ParameterValue::Builder::isFloatingPoint() {
+  return which() == ParameterValue::FLOATING_POINT;
+}
+inline double ParameterValue::Reader::getFloatingPoint() const {
+  KJ_IREQUIRE((which() == ParameterValue::FLOATING_POINT),
+              "Must check which() before get()ing a union member.");
+  return _reader.getDataField<double>(
+      ::capnp::bounded<1>() * ::capnp::ELEMENTS);
+}
+
+inline double ParameterValue::Builder::getFloatingPoint() {
+  KJ_IREQUIRE((which() == ParameterValue::FLOATING_POINT),
+              "Must check which() before get()ing a union member.");
+  return _builder.getDataField<double>(
+      ::capnp::bounded<1>() * ::capnp::ELEMENTS);
+}
+inline void ParameterValue::Builder::setFloatingPoint(double value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::FLOATING_POINT);
+  _builder.setDataField<double>(
+      ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
+}
+
+inline bool ParameterValue::Reader::isText() const {
+  return which() == ParameterValue::TEXT;
+}
+inline bool ParameterValue::Builder::isText() {
+  return which() == ParameterValue::TEXT;
+}
+inline bool ParameterValue::Reader::hasText() const {
+  if (which() != ParameterValue::TEXT) return false;
+  return !_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline bool ParameterValue::Builder::hasText() {
+  if (which() != ParameterValue::TEXT) return false;
+  return !_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline  ::capnp::Text::Reader ParameterValue::Reader::getText() const {
+  KJ_IREQUIRE((which() == ParameterValue::TEXT),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline  ::capnp::Text::Builder ParameterValue::Builder::getText() {
+  KJ_IREQUIRE((which() == ParameterValue::TEXT),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline void ParameterValue::Builder::setText( ::capnp::Text::Reader value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::TEXT);
+  ::capnp::_::PointerHelpers< ::capnp::Text>::set(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), value);
+}
+inline  ::capnp::Text::Builder ParameterValue::Builder::initText(unsigned int size) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::TEXT);
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::init(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), size);
+}
+inline void ParameterValue::Builder::adoptText(
+    ::capnp::Orphan< ::capnp::Text>&& value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::TEXT);
+  ::capnp::_::PointerHelpers< ::capnp::Text>::adopt(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::capnp::Text> ParameterValue::Builder::disownText() {
+  KJ_IREQUIRE((which() == ParameterValue::TEXT),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::Text>::disown(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+
+inline bool ParameterValue::Reader::isArray() const {
+  return which() == ParameterValue::ARRAY;
+}
+inline bool ParameterValue::Builder::isArray() {
+  return which() == ParameterValue::ARRAY;
+}
+inline bool ParameterValue::Reader::hasArray() const {
+  if (which() != ParameterValue::ARRAY) return false;
+  return !_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline bool ParameterValue::Builder::hasArray() {
+  if (which() != ParameterValue::ARRAY) return false;
+  return !_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>::Reader ParameterValue::Reader::getArray() const {
+  KJ_IREQUIRE((which() == ParameterValue::ARRAY),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>>::get(_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>::Builder ParameterValue::Builder::getArray() {
+  KJ_IREQUIRE((which() == ParameterValue::ARRAY),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>>::get(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline void ParameterValue::Builder::setArray( ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>::Reader value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::ARRAY);
+  ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>>::set(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), value);
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>::Builder ParameterValue::Builder::initArray(unsigned int size) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::ARRAY);
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>>::init(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), size);
+}
+inline void ParameterValue::Builder::adoptArray(
+    ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>>&& value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::ARRAY);
+  ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>>::adopt(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>> ParameterValue::Builder::disownArray() {
+  KJ_IREQUIRE((which() == ParameterValue::ARRAY),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterValue,  ::capnp::Kind::STRUCT>>::disown(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+
+inline bool ParameterValue::Reader::isObject() const {
+  return which() == ParameterValue::OBJECT;
+}
+inline bool ParameterValue::Builder::isObject() {
+  return which() == ParameterValue::OBJECT;
+}
+inline bool ParameterValue::Reader::hasObject() const {
+  if (which() != ParameterValue::OBJECT) return false;
+  return !_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline bool ParameterValue::Builder::hasObject() {
+  if (which() != ParameterValue::OBJECT) return false;
+  return !_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader ParameterValue::Reader::getObject() const {
+  KJ_IREQUIRE((which() == ParameterValue::OBJECT),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::get(_reader.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder ParameterValue::Builder::getObject() {
+  KJ_IREQUIRE((which() == ParameterValue::OBJECT),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::get(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS));
+}
+inline void ParameterValue::Builder::setObject( ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Reader value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::OBJECT);
+  ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::set(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), value);
+}
+inline  ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>::Builder ParameterValue::Builder::initObject(unsigned int size) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::OBJECT);
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::init(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), size);
+}
+inline void ParameterValue::Builder::adoptObject(
+    ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>&& value) {
+  _builder.setDataField<ParameterValue::Which>(
+      ::capnp::bounded<0>() * ::capnp::ELEMENTS, ParameterValue::OBJECT);
+  ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::adopt(_builder.getPointerField(
+      ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
+}
+inline ::capnp::Orphan< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>> ParameterValue::Builder::disownObject() {
+  KJ_IREQUIRE((which() == ParameterValue::OBJECT),
+              "Must check which() before get()ing a union member.");
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::rpp::runtime::ParameterEntry,  ::capnp::Kind::STRUCT>>::disown(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 

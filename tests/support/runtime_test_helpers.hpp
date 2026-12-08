@@ -85,11 +85,19 @@ public:
   }
 
   template<class Threading = SingleThreaded>
-  static Runtime<Threading> plugin(std::shared_ptr<Plugin> instance)
+  static Runtime<Threading> plugin(
+    std::shared_ptr<Plugin> instance, params::ParametersDescription declarations = {})
   {
-    return Manager<Threading>::create_root(std::make_unique<detail::ComponentData<Threading>>(
-      std::move(instance), params::Parameters{}, nullptr,
-      typename Constructor<Threading>::SlotManagers{}, ClockOptions{}, true));
+    std::map<std::string, params::ParameterValue> defaults;
+    for (const auto & declaration : declarations) {
+      defaults.emplace(declaration.name, declaration.defaultValue);
+    }
+    auto data = std::make_unique<detail::ComponentData<Threading>>(
+      std::move(instance), params::Parameters(std::move(defaults)), nullptr,
+      typename Constructor<Threading>::SlotManagers{}, ClockOptions{}, true);
+    data->parameter_descriptions_ =
+      std::make_shared<const params::ParametersDescription>(std::move(declarations));
+    return Manager<Threading>::create_root(std::move(data));
   }
 
   template<class Threading = SingleThreaded>

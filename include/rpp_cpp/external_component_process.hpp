@@ -70,6 +70,15 @@ private:
 class ExternalComponentProcess final
 {
 public:
+  CallbackResult override_parameters(
+    const std::string & connection_name, const params::Parameters & overrides,
+    params::Parameters & applied)
+  {
+    return executor_.call([&](kj::AsyncIoContext &) {
+               return rpc_client_->override_parameters(connection_name, overrides, &applied);
+      });
+  }
+
   CallbackResult configure_component(const std::string & name)
   {
     return executor_.call(

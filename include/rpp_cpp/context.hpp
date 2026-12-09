@@ -196,6 +196,17 @@ public:
     });
   }
 
+  /// Read an optional resolved parameter from this instance without exposing its storage.
+  template<typename T>
+  std::optional<T> find_parameter(const std::string & name) const
+  {
+    return context_->visit([&](auto & component) -> std::optional<T> {
+               std::lock_guard lock(component.parameter_mutex_);
+               if (!component.parameters_.contains(name)) {return std::nullopt;}
+               return component.parameters_.template get<T>(name);
+    });
+  }
+
   /// Observe the subcomponent's active state without reserving a later transition.
   bool is_active() const {return context_->is_active();}
 

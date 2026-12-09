@@ -112,8 +112,9 @@ public:
   };
   auto plugin = std::make_shared<Plugin>();
   const auto runtime = rpp::ComponentRuntimeAccess::plugin(plugin, {
-      rpp::params::ParameterDescription::create<double>("gain", 1.0),
-      rpp::params::ParameterDescription::create<std::vector<std::int8_t>>("axes"),
+      rpp::params::ParameterDescription::create<double>("gain", 1.0, false),
+      rpp::params::ParameterDescription::create<std::vector<std::int8_t>>("axes", {}, false),
+      rpp::params::ParameterDescription::create<std::string>("output_field", "force"),
     });
   auto io = kj::setupAsyncIo();
   auto service = kj::heap<rpp::RpcControlService>();
@@ -138,8 +139,10 @@ public:
 
   EXPECT_FALSE(submit(instance_id,
     {{"gain", 2}, {"axes", rpp::params::ParameterValue::Array{128}}}));
+  EXPECT_FALSE(submit(instance_id, {{"gain", 2}, {"output_field", "moment"}}));
   EXPECT_EQ(plugin->calls, 0);
   EXPECT_DOUBLE_EQ(manager->get_parameters("root").get<double>("gain"), 1.0);
+  EXPECT_EQ(manager->get_parameters("root").get<std::string>("output_field"), "force");
   EXPECT_TRUE(submit(instance_id, {{"gain", 2}, {"axes", rpp::params::ParameterValue::Array{12}}}));
   EXPECT_EQ(plugin->calls, 1);
   EXPECT_FALSE(submit(instance_id, {{"gain", -1.0}}));

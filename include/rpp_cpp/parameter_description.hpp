@@ -569,11 +569,14 @@ struct ParameterDescription
 
   ParameterValue defaultValue;
   ParameterValue (*convert)(const ParameterValue &) = nullptr;
+  // Read-only parameters can be set in the initial configuration.
+  bool read_only = true;
 
   template<typename T>
   static ParameterDescription create(
     std::string name,
-    T defaultValue)
+    T defaultValue,
+    bool read_only = true)
   {
     return {
       std::move(name),
@@ -582,7 +585,8 @@ struct ParameterDescription
         auto converted = ParameterConverter<T>::to(ParameterConverter<T>::from(value));
         validate_parameter_conversion(value, converted);
         return converted;
-      }
+      },
+      read_only
     };
   }
 

@@ -267,7 +267,7 @@ public:
   params::Parameters get_parameters(
     const std::string & name, std::string_view expected_instance_id = {}) const;
 
-  /// Apply a batch to a loaded native component. A rejected batch leaves the stored values intact.
+  /// Apply a batch of writable parameters. A rejected batch leaves the stored values intact.
   CallbackResult override_parameters(
     const std::string & name, const params::Parameters & overrides,
     Timeout timeout = Timeout::zero(), std::string_view expected_instance_id = {});

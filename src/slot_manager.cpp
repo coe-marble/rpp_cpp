@@ -7,6 +7,7 @@
 #include "rpp_cpp/context.hpp"
 #include "rpp_cpp/external_component_process.hpp"
 #include "rpp_cpp/logger.hpp"
+#include "rpp_cpp/parameter_json.hpp"
 #include "rpp_cpp/plugin_loader.hpp"
 
 namespace rpp
@@ -15,6 +16,28 @@ using detail::ComponentBuildRequest;
 
 namespace
 {
+void log_parameter_update(
+  const RppLogger & logger, const std::string & name, const std::string & instance_id,
+  const params::Parameters & changes) noexcept
+{
+  try {
+    for (const auto & [key, value] : changes.as_map()) {
+      const auto format = [&] {
+          try {
+            return params::parameter_value_to_json(value).dump();
+          } catch (const std::invalid_argument &) {
+            return std::string("<value cannot be represented as JSON>");
+          }
+        };
+      const auto text = format();
+      RPP_LOG_INFO(logger, "Updated parameter '%s' for '%s' (%s) to %s",
+        key.c_str(), name.c_str(), instance_id.c_str(), text.c_str());
+    }
+  } catch (...) {
+    // Logging cannot change the result of an applied update.
+  }
+}
+
 void log_lifecycle_result(
   const RppLogger & logger, const std::string & operation,
   const std::string & name, const CallbackResult & result) noexcept
@@ -427,12 +450,15 @@ CallbackResult BasicSlotManager<Threading>::override_parameters(
           auto accepted = component->external_component_process_->override_parameters(
           adapter->get_info_adapter_client__().connection_name, overrides, applied);
           if (accepted.success) {
-            std::lock_guard<typename Threading::Mutex> lock(component->parameter_mutex_);
-            auto values = component->parameters_.as_map();
-            for (const auto & [key, value] : applied.as_map()) {
-              values.insert_or_assign(key, value);
+            {
+              std::lock_guard<typename Threading::Mutex> lock(component->parameter_mutex_);
+              auto values = component->parameters_.as_map();
+              for (const auto & [key, value] : applied.as_map()) {
+                values.insert_or_assign(key, value);
+              }
+              component->parameters_ = params::Parameters(std::move(values));
             }
-            component->parameters_ = params::Parameters(std::move(values));
+            log_parameter_update(lifecycle_logger_, name, item->info.instance_id, applied);
           }
           return accepted;
         }
@@ -456,6 +482,9 @@ CallbackResult BasicSlotManager<Threading>::override_parameters(
           if (declaration == descriptions->end() || !declaration->convert) {
             return CallbackResult::failure("No typed declaration for parameter '" + key + "'");
           }
+          if (declaration->read_only) {
+            return CallbackResult::failure("Parameter '" + key + "' is read-only");
+          }
           try {
             auto typed = declaration->convert(value);
             parameter->second = typed;
@@ -465,11 +494,14 @@ CallbackResult BasicSlotManager<Threading>::override_parameters(
           }
         }
         params::Parameters updated(std::move(values));
-        auto accepted = component->instance_->on_override_parameters(
-        params::Parameters(std::move(converted)));
+        const params::Parameters changes(std::move(converted));
+        auto accepted = component->instance_->on_override_parameters(changes);
         if (accepted.success) {
-          std::lock_guard<typename Threading::Mutex> lock(component->parameter_mutex_);
-          component->parameters_ = std::move(updated);
+          {
+            std::lock_guard<typename Threading::Mutex> lock(component->parameter_mutex_);
+            component->parameters_ = std::move(updated);
+          }
+          log_parameter_update(lifecycle_logger_, name, item->info.instance_id, changes);
         }
         return accepted;
     });

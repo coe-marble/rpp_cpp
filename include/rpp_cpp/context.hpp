@@ -199,6 +199,17 @@ public:
   /// Observe the subcomponent's active state without reserving a later transition.
   bool is_active() const {return context_->is_active();}
 
+  /// Observe the current lifecycle state on the runtime owner thread.
+  LifecycleState get_state() const;
+
+  /// Borrow the slot-local registration name and registered interface type.
+  const std::string & get_name() const;
+  const std::string & get_plugin_type() const;
+
+  /// Snapshot loaded direct children, with their slot names, on the runtime owner thread.
+  std::vector<std::pair<std::string, std::shared_ptr<const SubcomponentContext>>>
+  get_subcomponents() const;
+
   /// Return whether this view represents a direct native C++ component.
   bool is_native() const
   {
@@ -213,6 +224,14 @@ public:
   /// Concurrent mode drains slot-guarded calls first; timeout does not bound plugin callbacks.
   /// Direct plugin pointers remain callable under the plugin's own state rules.
   CallbackResult deactivate(Timeout timeout = Timeout::max()) const;
+
+  /// Borrow the registered plugin name for the loaded instance.
+  const std::string & get_plugin_name() const
+  {
+    return context_->visit([](const auto & component) -> const std::string & {
+               return component.plugin_name_;
+    });
+  }
 
   /// Borrow the subcomponent instance UUID; copy it before retaining it beyond runtime release.
   const std::string & get_instance_id() const {return context_->get_instance_id();}

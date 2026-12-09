@@ -227,6 +227,7 @@ construct_component(
   component->component_name_ = record.name;
   component->component_reference_ = record.folder;
   component->plugin_type_ = record.plugin_type;
+  component->plugin_name_ = record.plugin_name;
   return component;
 }
 

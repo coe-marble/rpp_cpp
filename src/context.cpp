@@ -68,6 +68,39 @@ bool ComponentContext::is_active() const
   });
 }
 
+LifecycleState SubcomponentContext::get_state() const
+{
+  return context_->visit([](const auto & component) {
+             return component.owning_slot_->get_state(component.registration_name_);
+  });
+}
+
+const std::string & SubcomponentContext::get_name() const
+{
+  return context_->visit([](const auto & component) -> const std::string & {
+             return component.registration_name_;
+  });
+}
+
+const std::string & SubcomponentContext::get_plugin_type() const
+{
+  return context_->visit([](const auto & component) -> const std::string & {
+             return component.plugin_type_;
+  });
+}
+
+std::vector<std::pair<std::string, std::shared_ptr<const SubcomponentContext>>>
+SubcomponentContext::get_subcomponents() const
+{
+  std::vector<std::pair<std::string, std::shared_ptr<const SubcomponentContext>>> result;
+  for (const auto & slot : context_->list_subcomponents()) {
+    for (const auto & child : context_->enumerate_subcomponent_contexts(slot)) {
+      result.emplace_back(slot, child);
+    }
+  }
+  return result;
+}
+
 CallbackResult ComponentContext::request_deactivation() const
 {
   return visit([](auto & component) {

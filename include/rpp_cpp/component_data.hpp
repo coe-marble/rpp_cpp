@@ -49,6 +49,7 @@ struct ComponentData
   std::string component_name_;
   std::string component_reference_;
   std::string plugin_type_;
+  std::string plugin_name_;
   std::string instance_id_;
   bool is_native_ = false;
   std::shared_ptr<ExternalComponentProcess> external_component_process_;

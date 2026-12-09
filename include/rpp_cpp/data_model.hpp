@@ -140,7 +140,7 @@ public:
   const ComponentAssignments & get_components(
     const std::optional<std::string> & configuration = std::nullopt) const;
 
-  /// Return the selected configuration's typed ParameterContext, or an empty dictionary.
+  /// Return the selected configuration's typed script parameters, or an empty dictionary.
   params::Parameters get_parameter_context(
     const std::optional<std::string> & configuration = std::nullopt) const;
 

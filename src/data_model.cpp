@@ -223,7 +223,7 @@ ScriptDescription ScriptDescription::from_json(
       }
 
       auto context = params::parameters_from_json(
-        configuration_json.value("ParameterContext", nlohmann::json::object()));
+        configuration_json.value("ScriptParameters", nlohmann::json::object()));
       if (context.contains("namespace")) {context.get<std::string>("namespace");}
       description.parameter_contexts[configuration_name] = std::move(context);
       ScriptDescription::ComponentAssignments assignments;

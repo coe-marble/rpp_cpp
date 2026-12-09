@@ -1,6 +1,6 @@
 # rpp_cpp
 
-Script configurations may include a `ParameterContext` dictionary. Parameter
+Script configurations may include a `ScriptParameters` dictionary. Parameter
 files resolve names with `rpp_common.parameter_helpers.append_namespace()`;
 plugins borrow a shared, read-only `params::Parameters` dictionary through
 `context.get_parameter_context()`, using `get<T>("key")` for typed access.

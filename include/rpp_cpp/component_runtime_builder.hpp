@@ -142,7 +142,7 @@ public:
   }
 
   /// Context for standalone component/server parameter loads and plugin contexts.
-  /// Scripts select ParameterContext from their own configuration.
+  /// Scripts select their parameters from their own configuration.
   void set_parameter_context(params::Parameters context)
   {
     if (context.contains("namespace")) {context.get<std::string>("namespace");}

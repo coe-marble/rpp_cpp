@@ -180,7 +180,7 @@ public:
     }
     for (const auto & component : components) {
       if (params::parameters_to_json(component.parameter_context) != serialized_context) {
-        throw std::invalid_argument("Components in one host must use the same ParameterContext");
+        throw std::invalid_argument("Components in one host must use the same script parameters");
       }
       auto adapter = load_plugin_adapter_client(
         component.plugin_info,

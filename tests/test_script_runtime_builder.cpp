@@ -169,9 +169,9 @@ TYPED_TEST(ScriptRuntimeBuilderTest,
   std::ifstream input(this->description_path);
   json description;
   input >> description;
-  description["Configurations"]["Both"]["ParameterContext"] = {
+  description["Configurations"]["Both"]["ScriptParameters"] = {
     {"namespace", "fleet/one"}, {"options", {{"enabled", true}}}};
-  description["Configurations"]["BackupOnly"]["ParameterContext"] = {{"namespace", "b"}};
+  description["Configurations"]["BackupOnly"]["ScriptParameters"] = {{"namespace", "b"}};
   this->write_file(this->description_path, description.dump(2));
   const auto parts = this->workspace / ".rppws" / "parts" / "tests__script_plugin";
   const std::string parameters =

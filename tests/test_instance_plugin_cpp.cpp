@@ -516,11 +516,11 @@ TEST_F(NativePluginTest, TestAllInterfaceTypesInstancePlugin) {
   std::string plugin_name = "test_lib::AllInterfaceTypesCpp";
 
   rpp::PluginInfo plugin_info =
-  NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
+    NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
 
   auto plugin =
-  rpp::load_cpp_plugin_from_shared_library
-  <rpp_testing::TestInterfaceAll>(plugin_info);
+    rpp::load_cpp_plugin_from_shared_library
+    <rpp_testing::TestInterfaceAll>(plugin_info);
 
   check_all_interface_types_plugin_call(plugin.get());
   auto returned = plugin->funcWithInterfaceReturn();
@@ -567,11 +567,11 @@ TEST_F(NativePluginTest, TestPluginAdapterLocal)
 
     int max_wait_time_ms = 1000; // Maksimalno vrijeme čekanja u milisekundama
     while (!server_ready) {
-      std::this_thread::sleep_for(std::chrono::milliseconds(10));
-      max_wait_time_ms -= 10;
-      if (max_wait_time_ms <= 0) {
-        FAIL() << "Server not ready after waiting for 1 second.";
-      }
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    max_wait_time_ms -= 10;
+    if (max_wait_time_ms <= 0) {
+      FAIL() << "Server not ready after waiting for 1 second.";
+    }
     }
 
     auto plugin_client = \
@@ -625,48 +625,48 @@ TEST_F(NativePluginTest, TestPluginAdapterLocalWithAllInterfaceTypes)
 
   std::thread server_thread([&]() {
       // Kreiramo stvarni plugin i omotamo ga u server adapter
-    rpp::PluginInfo plugin_info =
-    NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
-    ASSERT_TRUE(plugin_info.plugin_name == plugin_name);
+      rpp::PluginInfo plugin_info =
+      NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
+      ASSERT_TRUE(plugin_info.plugin_name == plugin_name);
 
-    auto instance =
-    rpp::load_cpp_plugin_from_shared_library
-    <rpp_testing::TestInterfaceAll>(plugin_info);
+      auto instance =
+      rpp::load_cpp_plugin_from_shared_library
+      <rpp_testing::TestInterfaceAll>(plugin_info);
 
-    auto server_adapter =
-    rpp::load_plugin_adapter_server<rpp_testing::TestInterfaceAll>(
+      auto server_adapter =
+      rpp::load_plugin_adapter_server<rpp_testing::TestInterfaceAll>(
               std::move(instance));
-    try {
-      thread_run(server_adapter.get(), &server_ready, &shutdown, host, port);
-    } catch (const std::exception & e) {
-      FAIL() << "Exception in server thread: " << e.what();
-    } catch (...) {
-      FAIL() << "Unknown exception in server thread.";
-    }
-  });
+      try {
+        thread_run(server_adapter.get(), &server_ready, &shutdown, host, port);
+      } catch (const std::exception & e) {
+        FAIL() << "Exception in server thread: " << e.what();
+      } catch (...) {
+        FAIL() << "Unknown exception in server thread.";
+      }
+    });
 
   int max_wait_time_ms = 1000; // Maksimalno vrijeme čekanja u milisekundama
   while (!server_ready) {
-  std::this_thread::sleep_for(std::chrono::milliseconds(10));
-  max_wait_time_ms -= 10;
-  if (max_wait_time_ms <= 0) {
-    FAIL() << "Server not ready after waiting for 1 second.";
-  }
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    max_wait_time_ms -= 10;
+    if (max_wait_time_ms <= 0) {
+      FAIL() << "Server not ready after waiting for 1 second.";
+    }
   }
 
   auto plugin_client = \
-  rpp::load_plugin_adapter_client<rpp_testing::TestInterfaceAll>();
+    rpp::load_plugin_adapter_client<rpp_testing::TestInterfaceAll>();
 
   ASSERT_TRUE(plugin_client != nullptr);
 
   rpp::ComponentCallExecutor client_executor;
   client_executor.start();
   auto context = client_executor.call([&](kj::AsyncIoContext & io) {
-      return std::make_unique<rpp::RppRuntimeClientContext>(
+        return std::make_unique<rpp::RppRuntimeClientContext>(
           host, port, std::chrono::seconds(5), &io);
   });
   ASSERT_TRUE(client_executor.call([&](kj::AsyncIoContext &) {
-    return plugin_client->connect_adapter_client__(
+      return plugin_client->connect_adapter_client__(
           *context, std::ref(client_executor));
   }));
 
@@ -675,13 +675,13 @@ TEST_F(NativePluginTest, TestPluginAdapterLocalWithAllInterfaceTypes)
   auto returned = plugin_client->funcWithInterfaceReturn();
 
   client_executor.call([&](kj::AsyncIoContext &) {
-    plugin_client.reset();
+      plugin_client.reset();
   });
   check_all_interface_types_plugin_call(returned.get(), "returned fixture");
 
   client_executor.call([&](kj::AsyncIoContext &) {
-    returned.reset();
-    context.reset();
+      returned.reset();
+      context.reset();
   });
   client_executor.stop();
   shutdown.store(true);

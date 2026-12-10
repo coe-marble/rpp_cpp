@@ -5,6 +5,7 @@
 #include <functional>
 #include <type_traits>
 #include <capnp/message.h>
+#include "rpp_cpp/borrowed_data.hpp"
 #include "rpp_cpp/message_allocation.hpp"
 
 namespace rpp
@@ -45,13 +46,14 @@ class List;
 template<typename T, typename Enable = void>
 class ListConst {
 private:
+  using Wire = capnp::List<El_T<T>>;
         // Resolve underlying Cap'n Proto type: use T::CapnpType for wrappers, otherwise use raw T
-  typename capnp::List<El_T<T>>::Reader list_reader_;
-  std::shared_ptr<void> message_lifetime_;       // Keeps the parent message alive for nested lists
+  typename Wire::Reader list_reader_;
+  std::shared_ptr<void> message_backing_owner_;
 
 public:
-  ListConst(typename capnp::List<El_T<T>>::Reader reader, std::shared_ptr<void> lifetime = nullptr)
-  : list_reader_(reader), message_lifetime_(lifetime) {}
+  ListConst(typename Wire::Reader reader, std::shared_ptr<void> lifetime = nullptr)
+  : list_reader_(reader), message_backing_owner_(std::move(lifetime)) {}
   size_t size() const {return list_reader_.size();}
   bool empty() const {return list_reader_.size() == 0;}
 
@@ -59,13 +61,41 @@ public:
   auto operator[](size_t index) const
   {
     if constexpr (is_rpp_struct<T>::value) {
-      return typename T::Const(list_reader_[index], message_lifetime_);
+      return typename T::Const(list_reader_[index], message_backing_owner_);
     } else {
       return list_reader_[index];
     }
   }
 
-  operator typename capnp::List<El_T<T>>::Reader() const {return list_reader_;}
+  operator typename Wire::Reader() const {return list_reader_;}
+};
+
+template<typename T>
+class BorrowedListConst
+{
+  using Wire = capnp::List<El_T<T>>;
+
+public:
+  BorrowedListConst(typename Wire::Reader reader, std::shared_ptr<void> lifetime = nullptr)
+  : list_reader_(reader), message_backing_owner_(std::move(lifetime)) {}
+
+  std::size_t size() const {return list_reader_.size();}
+  bool empty() const {return size() == 0;}
+
+  auto operator[](std::size_t index) const
+  {
+    return typename T::Const(
+      list_reader_[index], BorrowedMessageBacking::child(message_backing_owner_, index));
+  }
+
+  operator typename Wire::Reader() const
+  {
+    return BorrowedMessageBacking::wire_reader<Wire>(list_reader_, message_backing_owner_);
+  }
+
+private:
+  typename Wire::Reader list_reader_;
+  std::shared_ptr<void> message_backing_owner_;
 };
 
     // Explicit specialization of ListConst for std::string
@@ -73,11 +103,11 @@ template<>
 class ListConst<std::string> {
 private:
   capnp::List<capnp::Text>::Reader list_reader_;
-  std::shared_ptr<void> message_lifetime_;
+  std::shared_ptr<void> message_backing_owner_;
 
 public:
   ListConst(capnp::List<capnp::Text>::Reader reader, std::shared_ptr<void> lifetime = nullptr)
-  : list_reader_(reader), message_lifetime_(lifetime) {}
+  : list_reader_(reader), message_backing_owner_(lifetime) {}
   size_t size() const {return list_reader_.size();}
   bool empty() const {return list_reader_.size() == 0;}
   std::string operator[](size_t index) const {return std::string(list_reader_[index].cStr());}
@@ -290,27 +320,6 @@ public:
     }
     return ListConst<std::string>(list_builder_.asReader());
   }
-};
-
-class DataConst {
-private:
-  const uint8_t * ptr_ = nullptr;
-  size_t size_ = 0;
-  std::shared_ptr<void> message_lifetime_;
-
-public:
-  DataConst(capnp::Data::Reader reader, std::shared_ptr<void> lifetime = nullptr)
-  : ptr_(reader.begin()), size_(reader.size()), message_lifetime_(lifetime) {}
-
-  size_t size() const {return size_;}
-  bool empty() const {return size_ == 0;}
-
-  uint8_t operator[](size_t index) const {return ptr_[index];}
-
-  const uint8_t * begin() const {return ptr_;}
-  const uint8_t * end() const {return ptr_ + size_;}
-
-  operator capnp::Data::Reader() const {return capnp::Data::Reader(ptr_, size_);}
 };
 
 class Data {

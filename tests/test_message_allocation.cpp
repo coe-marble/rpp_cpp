@@ -2,16 +2,104 @@
 #include <rpp_schema/rpp_testing/AllocationEnvelope.hpp>
 #include <rpp_schema/rpp_testing/AllocationFixedSample.hpp>
 #include <rpp_schema/rpp_testing/AllocationHintedSample.hpp>
+#include <capnp/schema.capnp.h>
 #include <gtest/gtest.h>
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <limits>
 #include <memory>
 #include <stdexcept>
 #include <string>
 #include <utility>
+
+TEST(BorrowedDataFields, RetainsUnpaddedBytesInNestedListsAndEncodesThemOnDemand)
+{
+  using Wire = capnp::schema::CodeGeneratorRequest;
+  auto message = std::make_shared<capnp::MallocMessageBuilder>();
+  const std::weak_ptr<capnp::MallocMessageBuilder> metadata_owner = message;
+  auto root = message->initRoot<Wire>();
+  auto annotations = root.initNodes(1)[0].initAnnotations(2);
+  annotations[0].initValue().setUint64(42);
+  annotations[1].initValue().initData(0);
+
+  auto tree = std::make_unique<rpp::BorrowedDataFields>();
+  auto bytes = std::make_shared<std::array<std::uint8_t, 3>>(
+    std::array<std::uint8_t, 3>{4, 17, 253});
+  const auto * original = bytes->data();
+  const capnp::Data::Reader storage(original, bytes->size());
+  const auto field_index = [](capnp::StructSchema schema, kj::StringPtr name) {
+      return rpp::BorrowedFieldIndex{schema.getFieldByName(name).getIndex()};
+    };
+  const auto nodes_field = field_index(capnp::Schema::from<Wire>(), "nodes");
+  const auto annotations_field = field_index(
+    capnp::Schema::from<capnp::schema::Node>(), "annotations");
+  const auto value_field = field_index(capnp::Schema::from<capnp::schema::Annotation>(), "value");
+  const auto data_field = field_index(capnp::Schema::from<capnp::schema::Value>(), "data");
+  tree->set(
+    rpp::DataConst(storage, std::move(bytes)), nodes_field, 0, annotations_field, 1, value_field,
+    data_field);
+
+  using Backing = rpp::BorrowedMessageBacking;
+  auto lifetime = Backing::attach(std::move(message), std::move(tree));
+  auto field = Backing::child(lifetime, nodes_field);
+  field = Backing::child(field, std::size_t{0});
+  field = Backing::child(field, annotations_field);
+  auto ordinary_sibling = Backing::child(field, std::size_t{0});
+  EXPECT_EQ(ordinary_sibling.get(), nullptr);
+  field = Backing::child(field, std::size_t{1});
+  field = Backing::child(field, value_field);
+  const auto value = root.asReader().getNodes()[0].getAnnotations()[1].getValue();
+  const auto view = Backing::data(value.getData(), field, data_field);
+  EXPECT_EQ(view.begin(), original);
+
+  const auto encoded = Backing::wire_reader<Wire>(root.asReader(), lifetime);
+  EXPECT_EQ(encoded.getNodes()[0].getAnnotations()[0].getValue().getUint64(), 42U);
+  const auto wire_bytes = encoded.getNodes()[0].getAnnotations()[1].getValue().getData();
+  ASSERT_EQ(wire_bytes.size(), 3U);
+  EXPECT_EQ(wire_bytes[0], 4U);
+  EXPECT_EQ(wire_bytes[1], 17U);
+  EXPECT_EQ(wire_bytes[2], 253U);
+  EXPECT_EQ(root.asReader().getNodes()[0].getAnnotations()[1].getValue().getData().size(), 0U);
+
+  const auto encoded_again = Backing::wire_reader<Wire>(root.asReader(), lifetime);
+  EXPECT_EQ(encoded_again.getNodes()[0].getAnnotations()[1].getValue().getData().begin(),
+    wire_bytes.begin());
+
+  lifetime.reset();
+  EXPECT_EQ(value.getData().size(), 0U);
+  field.reset();
+  // An absent branch still retains the metadata needed to read the sibling.
+  EXPECT_FALSE(metadata_owner.expired());
+  const auto ordinary_reader = Backing::wire_reader<capnp::schema::Annotation>(
+    annotations[0].asReader(), ordinary_sibling);
+  EXPECT_EQ(ordinary_reader.getValue().getUint64(), 42U);
+  ordinary_sibling.reset();
+  EXPECT_TRUE(metadata_owner.expired());
+  EXPECT_EQ(view.begin(), original);
+  EXPECT_EQ(view[2], 253U);
+}
+
+TEST(BorrowedDataFields, UsesOriginalReaderAndBytesForOrdinaryMessages)
+{
+  using Wire = capnp::schema::Value;
+  auto message = std::make_shared<capnp::MallocMessageBuilder>();
+  auto root = message->initRoot<Wire>();
+  root.initData(3)[2] = 9;
+  const auto reader = root.asReader();
+  const auto original = reader.getData().begin();
+  const auto field = rpp::BorrowedFieldIndex{
+    capnp::Schema::from<Wire>().getFieldByName("data").getIndex()};
+
+  const auto wire = rpp::BorrowedMessageBacking::wire_reader<Wire>(reader, message);
+  EXPECT_EQ(wire.getData().begin(), original);
+  const auto bytes = rpp::BorrowedMessageBacking::data(reader.getData(), message, field);
+  message.reset();
+  EXPECT_EQ(bytes.begin(), original);
+  EXPECT_EQ(bytes[2], 9U);
+}
 
 // This executable is isolated from registry state. Observe
 // real Cap'n Proto calloc() segments without replacing the wrapper or compiler.

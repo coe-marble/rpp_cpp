@@ -267,7 +267,7 @@ class PythonAdapterTest : public NativePluginTest {};
 
 
 void check_all_interface_types_plugin_call(
-  rpp_testing::TestInterfaceAll * plugin_client)
+  rpp_testing::TestInterfaceAll * plugin_client, const std::string & expected_text = "fixture")
 {
   ASSERT_TRUE(plugin_client != nullptr);
 
@@ -357,6 +357,11 @@ void check_all_interface_types_plugin_call(
   ASSERT_DOUBLE_EQ(list_struct_val[1].x(), 7.0);
   ASSERT_DOUBLE_EQ(list_struct_val[1].y(), 8.0);
 
+  EXPECT_EQ(plugin_client->funcWithTextReturn(), expected_text);
+  auto data = plugin_client->funcWithDataReturn();
+  ASSERT_EQ(data.size(), 2U);
+  EXPECT_EQ(data[0], 17);
+  EXPECT_EQ(data[1], 81);
 }
 
 void check_remote_result_lifetimes(rpp_testing::TestInterfaceAll * plugin_client)
@@ -508,16 +513,20 @@ TEST_F(NativePluginTest, TestSimpleInstancePlugin) {
 }
 
 TEST_F(NativePluginTest, TestAllInterfaceTypesInstancePlugin) {
-    std::string plugin_name = "test_lib::AllInterfaceTypesCpp";
+  std::string plugin_name = "test_lib::AllInterfaceTypesCpp";
 
-    rpp::PluginInfo plugin_info =
-    NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
+  rpp::PluginInfo plugin_info =
+  NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
 
-    auto plugin =
-    rpp::load_cpp_plugin_from_shared_library
-    <rpp_testing::TestInterfaceAll>(plugin_info);
+  auto plugin =
+  rpp::load_cpp_plugin_from_shared_library
+  <rpp_testing::TestInterfaceAll>(plugin_info);
 
-  return check_all_interface_types_plugin_call(plugin.get());
+  check_all_interface_types_plugin_call(plugin.get());
+  auto returned = plugin->funcWithInterfaceReturn();
+  ASSERT_NE(returned.get(), plugin.get());
+  plugin.reset();
+  check_all_interface_types_plugin_call(returned.get(), "returned fixture");
 }
 
 
@@ -530,7 +539,6 @@ TEST_F(NativePluginTest, TestPluginAdapterLocal)
     std::atomic<bool> shutdown(false);
 
     std::thread server_thread([&]() {
-        // Kreiramo stvarni plugin i omotamo ga u server adapter
       rpp::PluginInfo plugin_info =
       NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
       ASSERT_TRUE(plugin_info.plugin_name == plugin_name);
@@ -559,11 +567,11 @@ TEST_F(NativePluginTest, TestPluginAdapterLocal)
 
     int max_wait_time_ms = 1000; // Maksimalno vrijeme čekanja u milisekundama
     while (!server_ready) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    max_wait_time_ms -= 10;
-    if (max_wait_time_ms <= 0) {
-      FAIL() << "Server not ready after waiting for 1 second.";
-    }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      max_wait_time_ms -= 10;
+      if (max_wait_time_ms <= 0) {
+        FAIL() << "Server not ready after waiting for 1 second.";
+      }
     }
 
     auto plugin_client = \
@@ -609,69 +617,75 @@ TEST_F(NativePluginTest, TestPluginAdapterLocal)
 
 TEST_F(NativePluginTest, TestPluginAdapterLocalWithAllInterfaceTypes)
 {
-    std::string host = "127.0.0.1";
-    uint16_t port = get_available_port();
-    std::string plugin_name = "test_lib::AllInterfaceTypesCpp";
-    std::atomic<bool> server_ready(false);
-    std::atomic<bool> shutdown(false);
+  std::string host = "127.0.0.1";
+  uint16_t port = get_available_port();
+  std::string plugin_name = "test_lib::AllInterfaceTypesCpp";
+  std::atomic<bool> server_ready(false);
+  std::atomic<bool> shutdown(false);
 
-    std::thread server_thread([&]() {
-        // Kreiramo stvarni plugin i omotamo ga u server adapter
-      rpp::PluginInfo plugin_info =
-      NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
-      ASSERT_TRUE(plugin_info.plugin_name == plugin_name);
+  std::thread server_thread([&]() {
+      // Kreiramo stvarni plugin i omotamo ga u server adapter
+    rpp::PluginInfo plugin_info =
+    NativePluginTest::data_manager->get_plugin_info_from_lib(plugin_name);
+    ASSERT_TRUE(plugin_info.plugin_name == plugin_name);
 
-      auto instance =
-      rpp::load_cpp_plugin_from_shared_library
-      <rpp_testing::TestInterfaceAll>(plugin_info);
+    auto instance =
+    rpp::load_cpp_plugin_from_shared_library
+    <rpp_testing::TestInterfaceAll>(plugin_info);
 
-      auto server_adapter =
-      rpp::load_plugin_adapter_server<rpp_testing::TestInterfaceAll>(
-                std::move(instance));
-      try {
-        thread_run(server_adapter.get(), &server_ready, &shutdown, host, port);
-      } catch (const std::exception & e) {
-        FAIL() << "Exception in server thread: " << e.what();
-      } catch (...) {
-        FAIL() << "Unknown exception in server thread.";
-      }
-    });
-
-    int max_wait_time_ms = 1000; // Maksimalno vrijeme čekanja u milisekundama
-    while (!server_ready) {
-    std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    max_wait_time_ms -= 10;
-    if (max_wait_time_ms <= 0) {
-      FAIL() << "Server not ready after waiting for 1 second.";
+    auto server_adapter =
+    rpp::load_plugin_adapter_server<rpp_testing::TestInterfaceAll>(
+              std::move(instance));
+    try {
+      thread_run(server_adapter.get(), &server_ready, &shutdown, host, port);
+    } catch (const std::exception & e) {
+      FAIL() << "Exception in server thread: " << e.what();
+    } catch (...) {
+      FAIL() << "Unknown exception in server thread.";
     }
-    }
+  });
 
-    auto plugin_client = \
-    rpp::load_plugin_adapter_client<rpp_testing::TestInterfaceAll>();
+  int max_wait_time_ms = 1000; // Maksimalno vrijeme čekanja u milisekundama
+  while (!server_ready) {
+  std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  max_wait_time_ms -= 10;
+  if (max_wait_time_ms <= 0) {
+    FAIL() << "Server not ready after waiting for 1 second.";
+  }
+  }
 
-    ASSERT_TRUE(plugin_client != nullptr);
+  auto plugin_client = \
+  rpp::load_plugin_adapter_client<rpp_testing::TestInterfaceAll>();
 
-    rpp::ComponentCallExecutor client_executor;
-    client_executor.start();
-    auto context = client_executor.call([&](kj::AsyncIoContext & io) {
-        return std::make_unique<rpp::RppRuntimeClientContext>(
-            host, port, std::chrono::seconds(5), &io);
-    });
-    ASSERT_TRUE(client_executor.call([&](kj::AsyncIoContext &) {
-      return plugin_client->connect_adapter_client__(
-            *context, std::ref(client_executor));
-    }));
+  ASSERT_TRUE(plugin_client != nullptr);
 
-    check_all_interface_types_plugin_call(plugin_client.get());
-    check_remote_result_lifetimes(plugin_client.get());
+  rpp::ComponentCallExecutor client_executor;
+  client_executor.start();
+  auto context = client_executor.call([&](kj::AsyncIoContext & io) {
+      return std::make_unique<rpp::RppRuntimeClientContext>(
+          host, port, std::chrono::seconds(5), &io);
+  });
+  ASSERT_TRUE(client_executor.call([&](kj::AsyncIoContext &) {
+    return plugin_client->connect_adapter_client__(
+          *context, std::ref(client_executor));
+  }));
 
-    client_executor.call([&](kj::AsyncIoContext &) {
-      plugin_client.reset();
-      context.reset();
-    });
-    client_executor.stop();
-    shutdown.store(true);
-    server_thread.join();
+  check_all_interface_types_plugin_call(plugin_client.get());
+  check_remote_result_lifetimes(plugin_client.get());
+  auto returned = plugin_client->funcWithInterfaceReturn();
+
+  client_executor.call([&](kj::AsyncIoContext &) {
+    plugin_client.reset();
+  });
+  check_all_interface_types_plugin_call(returned.get(), "returned fixture");
+
+  client_executor.call([&](kj::AsyncIoContext &) {
+    returned.reset();
+    context.reset();
+  });
+  client_executor.stop();
+  shutdown.store(true);
+  server_thread.join();
 }
 
 
@@ -814,6 +828,39 @@ TEST_F(PythonAdapterTest, TestPluginAdapterWithPythonPlugin) {
     }
 
     ASSERT_TRUE(is_valid);
+}
+
+TEST_F(PythonAdapterTest, CallsReturnedPythonPlugin)
+{
+  const std::string plugin_name = "test_lib::AllInterfaceTypesPy";
+  const std::string host = "127.0.0.1";
+  const auto port = get_available_port();
+  const std::string connection_name = "test_connection";
+  const auto info = data_manager->get_plugin_info_from_lib(plugin_name);
+
+  rpp::ChildProcess process({
+    "rpp_component_server_python", "--host", host, "--port", std::to_string(port),
+    "--home", rpp_home_dir, "--plugin", plugin_name, "--path",
+    test_data_dir + "/test_component_all_interface_types_py", "--conn", connection_name,
+  });
+  process.start();
+
+  {
+    rpp::RppRuntimeClientContext context(host, port, std::chrono::seconds(5));
+    auto root = rpp::load_plugin_adapter_client(info, "test_client", connection_name);
+    ASSERT_TRUE(root->connect_adapter_client__(context));
+    auto * plugin = dynamic_cast<rpp_testing::TestInterfaceAll *>(root.get());
+    ASSERT_NE(plugin, nullptr);
+    check_all_interface_types_plugin_call(plugin, "Python fixture");
+    auto returned = plugin->funcWithInterfaceReturn();
+    root.reset();
+    check_all_interface_types_plugin_call(returned.get(), "returned Python fixture");
+
+    returned.reset();
+    rpp::RpcControlClient runtime(context);
+    runtime.shutdown();
+  }  // The Python host starts shutdown when this RPC connection closes.
+  EXPECT_EQ(process.wait(std::chrono::seconds(5)), 0);
 }
 
 TEST_F(NativePluginTest, TestRpcControlServiceHostsComponentRuntime)

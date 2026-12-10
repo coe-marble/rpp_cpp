@@ -51,6 +51,7 @@ endif()
 
 
 add_library(rpp_cpp SHARED
+  src/capability_input.cpp
   src/context.cpp
   src/runtime.cpp
   src/component_runtime_builder.cpp
@@ -73,6 +74,7 @@ PUBLIC
   CapnProto::capnp-rpc
   nlohmann_json::nlohmann_json
 PRIVATE
+  ${CMAKE_DL_LIBS}
   Python3::Python
   pybind11::embed
 )
@@ -175,7 +177,7 @@ if(BUILD_TESTING AND ament_cmake_FOUND)
 
   execute_process(
     COMMAND ${Python3_EXECUTABLE} -c
-      "from pathlib import Path; import rpp_common; print(Path(next(iter(rpp_common.__path__))) / 'common_plugin_types')"
+      "from pathlib import Path; import rpp_common; print(Path(next(iter(rpp_common.__path__))) / 'plugin_types')"
     OUTPUT_VARIABLE COMMON_PLUGIN_TYPES_DIR
     OUTPUT_STRIP_TRAILING_WHITESPACE
     RESULT_VARIABLE COMMON_PLUGIN_TYPES_STATUS
@@ -186,17 +188,40 @@ if(BUILD_TESTING AND ament_cmake_FOUND)
 
   # The precompiled fixture contains Cap'n Proto source generated from these
   # schemas. Test compilation uses those sources directly.
-  file(GLOB TEST_SCHEMAS CONFIGURE_DEPENDS "${COMMON_PLUGIN_TYPES_DIR}/*/*.capnp")
+  set(rpp_common_SCHEMA_DIR "${COMMON_PLUGIN_TYPES_DIR}")
+  set(rpp_testing_SCHEMA_DIR "${RPP_TESTING_PATH}/plugin_types")
   set(GENERATED_SOURCES)
-  foreach(SCHEMA IN LISTS TEST_SCHEMAS)
-    file(RELATIVE_PATH SCHEMA_PATH "${COMMON_PLUGIN_TYPES_DIR}" "${SCHEMA}")
-    set(GENERATED_SOURCE "${INCLUDE_GENERATED_DIR}/capnp_gen/${SCHEMA_PATH}.c++")
-    if(NOT EXISTS "${GENERATED_SOURCE}")
-      message(FATAL_ERROR
-        "Precompiled fixture is missing '${GENERATED_SOURCE}'. Regenerate rpp_testing/rpp_autogen.")
+  foreach(SCHEMA_LIBRARY IN ITEMS rpp_common rpp_testing)
+    file(GLOB SCHEMAS CONFIGURE_DEPENDS "${${SCHEMA_LIBRARY}_SCHEMA_DIR}/*.capnp")
+    if(NOT SCHEMAS)
+      message(FATAL_ERROR "Could not find the bundled ${SCHEMA_LIBRARY} plugin-type schemas.")
     endif()
-    list(APPEND GENERATED_SOURCES "${GENERATED_SOURCE}")
+    foreach(SCHEMA IN LISTS SCHEMAS)
+      get_filename_component(SCHEMA_NAME "${SCHEMA}" NAME)
+      set(GENERATED_SOURCE "${INCLUDE_GENERATED_DIR}/capnp_gen/${SCHEMA_LIBRARY}/${SCHEMA_NAME}.c++")
+      if(NOT EXISTS "${GENERATED_SOURCE}")
+        message(FATAL_ERROR
+          "Precompiled fixture is missing '${GENERATED_SOURCE}'. Regenerate rpp_testing/rpp_autogen.")
+      endif()
+      list(APPEND GENERATED_SOURCES "${GENERATED_SOURCE}")
+    endforeach()
   endforeach()
+  set(TEST_INTERFACE_HEADER "${INCLUDE_GENERATED_DIR}/rpp_plugin_types/rpp_testing/TestInterfaceAll.hpp")
+  if(EXISTS "${TEST_INTERFACE_HEADER}")
+    file(STRINGS "${TEST_INTERFACE_HEADER}" TEST_INTERFACE_RETURN REGEX "funcWithInterfaceReturn")
+  endif()
+  if(NOT TEST_INTERFACE_RETURN)
+    message(FATAL_ERROR
+      "The generated TestInterfaceAll fixture is missing its interface return. "
+      "Regenerate rpp_testing/rpp_autogen with rpp_testing/scripts/build_rpp_autogen.sh.")
+  endif()
+  set(TEST_PYTHON_ADAPTER
+    "${GENERATED_DIR}/.rpp/interfaces/python/rpp_plugin_types/rpp_testing/TestInterfaceAll_AdapterServer.py")
+  if(NOT EXISTS "${TEST_PYTHON_ADAPTER}")
+    message(FATAL_ERROR
+      "The generated Python TestInterfaceAll adapter is missing. "
+      "Regenerate rpp_testing/rpp_autogen with rpp_testing/scripts/build_rpp_autogen.sh.")
+  endif()
 
   # ---------------------------------------------------------------------------
   # STEP 3: BUILD TEST TARGETS
@@ -218,6 +243,22 @@ if(BUILD_TESTING AND ament_cmake_FOUND)
     TEST_DATA_DIR="${RPP_TESTING_PATH}/data"
   )
   target_link_libraries(test_instance_plugin_cpp rpp_cpp)
+
+  set(CAPABILITY_SCHEMA "${INCLUDE_GENERATED_DIR}/capnp_gen/test_capability/capability.capnp.c++")
+  set(CAPABILITY_HEADER
+    "${INCLUDE_GENERATED_DIR}/rpp_plugin_types/test_capability/ValueReader_Capability.hpp")
+  if(NOT EXISTS "${CAPABILITY_SCHEMA}" OR NOT EXISTS "${CAPABILITY_HEADER}")
+    message(FATAL_ERROR
+      "Missing generated capability fixture for test_capability. "
+      "Regenerate rpp_testing/rpp_autogen with rpp_testing/scripts/build_rpp_autogen.sh.")
+  endif()
+  ament_add_gtest(test_capability_input tests/test_capability_input.cpp TIMEOUT 20)
+  target_sources(test_capability_input PRIVATE "${CAPABILITY_SCHEMA}" ${GENERATED_SOURCES})
+  target_include_directories(test_capability_input PRIVATE include "${INCLUDE_GENERATED_DIR}")
+  target_compile_definitions(test_capability_input PRIVATE
+    AUTOGEN_RPP_HOME="${GENERATED_DIR}/.rpp"
+    TEST_DATA_DIR="${RPP_TESTING_PATH}/data")
+  target_link_libraries(test_capability_input rpp_cpp)
 
   ament_add_gtest(test_rpp_cpp tests/test_parameters.cpp)
 

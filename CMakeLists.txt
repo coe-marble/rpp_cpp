@@ -134,6 +134,10 @@ endif()
 
 # Write the runtime path only when the RPP CLI is available. This keeps a
 # standalone CMake build independent from the Python tooling.
+# A reused build directory can still point to a CLI from an older environment.
+if(RPP_CLI_EXECUTABLE AND NOT EXISTS "${RPP_CLI_EXECUTABLE}")
+  unset(RPP_CLI_EXECUTABLE CACHE)
+endif()
 find_program(RPP_CLI_EXECUTABLE rpp)
 if(RPP_CLI_EXECUTABLE)
   add_custom_target(write_rpp_cpp_core_path ALL

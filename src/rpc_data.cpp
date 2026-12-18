@@ -6,18 +6,13 @@
 #include <kj/refcount.h>
 #include <algorithm>
 #include <array>
-#include <cstdlib>
 #include <cstdint>
 #include <memory>
-#include <string_view>
 #include <vector>
 
 namespace rpp
 {
-const bool RPC_BORROW_DATA = [] {
-    const char * value = std::getenv("RPP_RPC_BORROW_DATA");
-    return value && std::string_view(value) == "1";
-  }();
+const bool RPC_BORROW_DATA = true;
 
 namespace
 {
@@ -38,6 +33,7 @@ bool contains(Segment segment, const void * address, size_t size)
 struct Storage
 {
   kj::Own<capnp::MessageReader> reader;
+  std::shared_ptr<const void> external;
   std::vector<Segment> segments;
 };
 
@@ -277,6 +273,24 @@ void copy_fields(capnp::AnyStruct::Reader source, capnp::AnyStruct::Builder targ
   }
 }
 }  // namespace
+
+std::shared_ptr<const void> pin_rpc_input(std::shared_ptr<const void> data, std::size_t size)
+{
+  if (!RPC_BORROW_DATA || !data || size < RPC_MIN_BORROW_BYTES ||
+    size % sizeof(capnp::word) != 0 ||
+    reinterpret_cast<uintptr_t>(data.get()) % alignof(capnp::word) != 0)
+  {
+    return {};
+  }
+  auto storage = std::make_shared<Storage>();
+  storage->segments.emplace_back(
+    static_cast<const capnp::word *>(data.get()), size / sizeof(capnp::word));
+  storage->external = std::move(data);
+  inputs.erase(std::remove_if(inputs.begin(), inputs.end(),
+    [](const auto & item) {return item.expired();}), inputs.end());
+  inputs.emplace_back(storage);
+  return storage;
+}
 
 bool rpc_has_borrowable_input()
 {

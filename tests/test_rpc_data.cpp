@@ -2,6 +2,7 @@
 #include <rpp_cpp/rpc_data.hpp>
 #include <capnp_gen/test_capability/capability.capnp.h>
 #include <algorithm>
+#include <array>
 
 namespace
 {
@@ -35,7 +36,7 @@ class Echo final : public Reader::Server
       EXPECT_FALSE(serialized);
     }
     auto output = results.asReader().getSample().getCells();
-    const bool expected = rpp::RPC_BORROW_DATA && original.size() >= rpp::RPC_MIN_BORROW_BYTES &&
+    const bool expected = original.size() >= rpp::RPC_MIN_BORROW_BYTES &&
       original.size() % sizeof(capnp::word) == 0;
     EXPECT_EQ(original.begin() == output.begin(), expected);
     EXPECT_EQ(original.begin() == results.asReader().getCells().begin(), expected);
@@ -43,6 +44,38 @@ class Echo final : public Reader::Server
     return kj::READY_NOW;
   }
 };
+
+TEST(RpcData, ExternalInputSurvivesItsCallerAndReleasesOnCancellation)
+{
+  auto io = kj::setupAsyncIo();
+  auto pipe = io.provider->newTwoWayPipe();
+  constexpr auto size = rpp::RPC_MIN_BORROW_BYTES;
+  auto storage = std::make_shared<std::array<kj::byte, size + 8>>();
+  std::weak_ptr<void> lifetime = storage;
+  auto ptr = storage->data();
+  EXPECT_FALSE(rpp::pin_rpc_input({storage, ptr + 1}, size));
+  EXPECT_FALSE(rpp::pin_rpc_input({storage, ptr}, size - 8));
+  EXPECT_FALSE(rpp::pin_rpc_input({storage, ptr}, size + 1));
+  {
+    auto network = rpp::make_rpc_network(*pipe.ends[1], Side::CLIENT);
+    capnp::RpcSystem<VatId> client(*network, nullptr);
+    auto endpoint = client.bootstrap(VatId::Reader()).castAs<Reader>();
+    auto token = rpp::pin_rpc_input({storage, ptr}, size);
+    ASSERT_TRUE(token);
+    auto request = endpoint.readSampleRequest();
+    ASSERT_TRUE(rpp::try_write_rpc_data(request, {ptr, size}, [&](auto bytes) {
+        request.adoptCells(kj::mv(bytes));
+        }));
+    EXPECT_EQ(request.asReader().getCells().begin(), ptr);
+    token.reset();
+    storage.reset();
+    auto pending = request.send();
+    // The other end never reads. Cancellation must drop the pending frame.
+    EXPECT_FALSE(lifetime.expired());
+  }
+  EXPECT_TRUE(lifetime.expired());
+  EXPECT_FALSE(rpp::rpc_has_borrowable_input());
+}
 
 TEST(RpcData, ClientOnlyBorrowsReceivedStorage)
 {
@@ -63,12 +96,10 @@ TEST(RpcData, ClientOnlyBorrowsReceivedStorage)
   auto reply = request.send().wait(io.waitScope);
   auto next = endpoint.readSampleRequest();
   auto received = reply.getSample().getCells();
-  EXPECT_EQ(rpp::try_write_rpc_data(next, received, [&](auto bytes) {
+  EXPECT_TRUE(rpp::try_write_rpc_data(next, received, [&](auto bytes) {
       next.adoptCells(kj::mv(bytes));
-      }), rpp::RPC_BORROW_DATA);
-  if (rpp::RPC_BORROW_DATA) {
-    EXPECT_EQ(next.asReader().getCells().begin(), received.begin());
-  }
+      }));
+  EXPECT_EQ(next.asReader().getCells().begin(), received.begin());
 }
 
 TEST(RpcData, EchoSurvivesEarlyReleaseAndPreservesFields)

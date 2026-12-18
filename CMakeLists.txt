@@ -257,7 +257,7 @@ if(BUILD_TESTING AND ament_cmake_FOUND)
       "Missing generated capability fixture for test_capability. "
       "Regenerate rpp_testing/rpp_autogen with rpp_testing/scripts/build_rpp_autogen.sh.")
   endif()
-  ament_add_gtest(test_rpc_data tests/test_rpc_data.cpp TIMEOUT 20 ENV RPP_RPC_BORROW_DATA=1)
+  ament_add_gtest(test_rpc_data tests/test_rpc_data.cpp TIMEOUT 20)
   target_sources(test_rpc_data PRIVATE "${CAPABILITY_SCHEMA}")
   target_include_directories(test_rpc_data PRIVATE "${INCLUDE_GENERATED_DIR}")
   target_link_libraries(test_rpc_data rpp_cpp)

@@ -3,10 +3,11 @@
 #include <capnp/rpc-twoparty.h>
 #include <kj/async-io.h>
 #include <cstddef>
+#include <memory>
 
 namespace rpp
 {
-// Read once when librpp_cpp loads. Both endpoints choose their own send policy.
+// Always enabled for eligible input. Keep the exported flag for existing adapters.
 extern const bool RPC_BORROW_DATA;
 
 // Heuristic sweet spot from the loopback RPC sweep: at 64 KiB, copying and
@@ -19,6 +20,13 @@ kj::Own<capnp::TwoPartyVatNetworkBase> make_rpc_network(
   kj::AsyncIoStream & stream, capnp::rpc::twoparty::Side side);
 
 bool rpc_has_borrowable_input();
+
+// Register immutable, word-aligned storage on this KJ thread before creating
+// a request. The aliasing pointer must own the entire indicated byte range.
+// Hold the token through adoption. Each successful loan then retains its
+// own reference through write completion or cancellation.
+[[nodiscard]] std::shared_ptr<const void> pin_rpc_input(
+  std::shared_ptr<const void> data, std::size_t size);
 
 capnp::Orphan<capnp::Data> borrow_rpc_data(
   capnp::AnyStruct::Reader target, capnp::Data::Reader bytes);

@@ -6,6 +6,7 @@
 #include <functional>
 #include <memory>
 #include <map>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -70,6 +71,13 @@ private:
 class ExternalComponentProcess final
 {
 public:
+  /// Lifecycle-owner only. All components in a shared host observe the same exit.
+  std::optional<int> exit_status(
+    std::chrono::milliseconds timeout = std::chrono::milliseconds::zero())
+  {
+    return process_.try_wait(timeout);
+  }
+
   CallbackResult override_parameters(
     const std::string & connection_name, const params::Parameters & overrides,
     params::Parameters & applied)
@@ -89,6 +97,7 @@ public:
 
   CallbackResult cleanup_component(const std::string & name)
   {
+    if (const auto status = exit_status()) {return host_lost(*status);}
     return executor_.call(
       [this, &name](kj::AsyncIoContext &) {
         return rpc_client_->cleanup_component(name);
@@ -106,6 +115,7 @@ public:
 
   CallbackResult deactivate_component(const std::string & name)
   {
+    if (const auto status = exit_status()) {return host_lost(*status);}
     return executor_.call(
       [this, &name](kj::AsyncIoContext &) {
         return rpc_client_->deactivate_component(name);
@@ -280,12 +290,12 @@ public:
       try {
         executor_.call(
           [this](kj::AsyncIoContext &) {
+            // Destroy the capabilities before their KJ context, on its own
+            // thread, even when the shutdown RPC fails during disconnection.
+            auto context = std::move(rpc_client_context_);
+            auto client = std::move(rpc_client_);
             adapter_clients_.clear();
-            if (rpc_client_ != nullptr) {
-              rpc_client_->shutdown();
-              rpc_client_.reset();
-            }
-            rpc_client_context_.reset();
+            if (client && !exit_status()) {client->shutdown();}
           });
       } catch (const std::exception & error) {
         result = CallbackResult::failure(error.what());
@@ -317,6 +327,12 @@ public:
   ExternalComponentProcess & operator=(const ExternalComponentProcess &) = delete;
 
 private:
+  static CallbackResult host_lost(int status)
+  {
+    return CallbackResult::failure(
+      "External component host exited with status " + std::to_string(status));
+  }
+
   ChildProcess process_;
   ComponentCallExecutor executor_;
   bool executor_started_ = false;

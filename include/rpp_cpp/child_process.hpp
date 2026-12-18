@@ -1,6 +1,7 @@
 #pragma once
 
 #include <chrono>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -34,6 +35,9 @@ public:
 
   void start();
   bool running();
+  /// Only a reaped child has an exit status. A timeout is not evidence of exit.
+  std::optional<int> try_wait(
+    std::chrono::milliseconds timeout = std::chrono::milliseconds::zero());
   int wait(std::chrono::milliseconds timeout = std::chrono::milliseconds::max());
   void terminate();
   void kill();
@@ -47,7 +51,7 @@ private:
   HANDLE process_handle_ = nullptr;
 #endif
   std::vector<std::string> args_;
-  int exit_code_ = -1;
+  std::optional<int> exit_code_;
   bool started_ = false;
 };
 

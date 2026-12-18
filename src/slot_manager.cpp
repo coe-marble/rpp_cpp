@@ -883,10 +883,29 @@ CallbackResult BasicSlotManager<Threading>::unload(
       result = capture("cleanup", [&] {return cleanup_component(*item->component);});
       if (result.success) {item->configured = false;}
     }
+    // Only the owning OS process can confirm that a disconnected host no
+    // longer runs the plugin. Never bypass a failed drain or a live host.
+    std::optional<int> exit_status;
+    if (!result.success && item->component->external_component_process_) {
+      result = capture(
+        "confirm host exit", [&] {
+          // A socket may close just before the child becomes waitable.
+          exit_status = item->component->external_component_process_->exit_status(
+            std::chrono::milliseconds(50));
+          return exit_status ? CallbackResult{} : result;
+        });
+    }
     if (result.success) {
       result = capture("unload", [&] {return release_resources(*item->component);});
       if (result.success) {
         std::lock_guard<typename Threading::Mutex> lock(slot_mutex_);
+        if (exit_status) {
+          item->may_be_active = false;
+          item->configured = false;
+          item->component->activation_attempted_ = false;
+          result.message = "Released exited external host with status " +
+            std::to_string(*exit_status);
+        }
         item->subcomponent_context.reset();
         item->info.instance_id.clear();
       }

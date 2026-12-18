@@ -325,6 +325,7 @@ public:
     std::optional<std::string_view> expected_instance_id = {});
 
   /// Drain guards, stop remaining work, clean up and release an entry in a dynamic slot.
+  /// A confirmed host exit permits release even if remote stop or cleanup failed.
   /// Failure retains resources for retry; the registration record remains available for loading.
   CallbackResult unload(
     const std::string & name, Timeout timeout = Timeout::max(),

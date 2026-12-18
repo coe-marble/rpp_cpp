@@ -10,6 +10,7 @@
 #include <utility>
 #include <vector>
 #include <kj/async-io.h>
+#include <kj/debug.h>
 #include "gtest/gtest.h"
 #include "rpp_cpp/plugin.hpp"
 #include "rpp_cpp/data_model.hpp"
@@ -169,6 +170,35 @@ TEST(ComponentCallExecutorTest, RunsCallsAndPropagatesErrors)
     executor.stop();
     EXPECT_THROW(executor.call([](kj::AsyncIoContext &) {}), std::runtime_error);
 }
+
+TEST(ComponentCallExecutorTest, DisconnectedPeerFailsTheCallAndLeavesExecutorUsable)
+{
+  rpp::ComponentCallExecutor executor;
+  executor.start();
+  const auto lost_call = [](kj::AsyncIoContext & io) {
+      rpp::runtime::PluginRuntime::Client peer(
+        KJ_EXCEPTION(DISCONNECTED, "Component host exited"));
+      rpp::wait_for_rpc_response(peer.pingRequest().send(), io.waitScope);
+    };
+  EXPECT_THROW(executor.call(lost_call), std::runtime_error);
+  EXPECT_EQ(executor.call([](kj::AsyncIoContext &) {return 42;}), 42);
+}
+
+#ifndef _WIN32
+TEST(ChildProcessTest, OnlyConfirmedExitProvidesAReusableStatus)
+{
+  rpp::ChildProcess child({"/bin/sleep", "60"});
+  EXPECT_FALSE(child.try_wait().has_value());
+  child.start();
+  EXPECT_FALSE(child.try_wait().has_value());
+  child.kill();
+  const auto status = child.try_wait(std::chrono::seconds(2));
+  ASSERT_TRUE(status.has_value());
+  EXPECT_NE(*status, 0);
+  EXPECT_EQ(child.try_wait(), status);
+  EXPECT_EQ(child.wait(), *status);
+}
+#endif
 
 TEST(ComponentCallExecutorTest, RetainedResponseLivesUntilReleasedByCaller)
 {

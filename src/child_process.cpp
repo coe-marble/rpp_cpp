@@ -38,36 +38,22 @@ void ChildProcess::start()
     execvp(argv[0], argv.data());
     _exit(127);
   }
+  exit_code_.reset();
   started_ = true;
 }
 
 bool ChildProcess::running()
 {
-  if (!started_ || pid_ < 0) {
-    return false;
-  }
-  int status = 0;
-  const auto result = waitpid(pid_, &status, WNOHANG);
-  if (result == pid_) {
-    if (WIFEXITED(status)) {
-      exit_code_ = WEXITSTATUS(status);
-    } else if (WIFSIGNALED(status)) {
-      exit_code_ = 128 + WTERMSIG(status);
-    }
-    pid_ = -1;
-    started_ = false;
-    return false;
-  }
-  return result == 0 || (result < 0 && errno == EINTR);
+  return started_ && !try_wait().has_value();
 }
 
-int ChildProcess::wait(std::chrono::milliseconds timeout)
+std::optional<int> ChildProcess::try_wait(std::chrono::milliseconds timeout)
 {
   if (!started_ || pid_ < 0) {
     return exit_code_;
   }
 
-  const auto deadline = std::chrono::steady_clock::now() + timeout;
+  const auto start = std::chrono::steady_clock::now();
   int status = 0;
   while (true) {
     const auto result = waitpid(pid_, &status, WNOHANG);
@@ -76,6 +62,8 @@ int ChildProcess::wait(std::chrono::milliseconds timeout)
         exit_code_ = WEXITSTATUS(status);
       } else if (WIFSIGNALED(status)) {
         exit_code_ = 128 + WTERMSIG(status);
+      } else {
+        continue;
       }
       pid_ = -1;
       started_ = false;
@@ -86,9 +74,9 @@ int ChildProcess::wait(std::chrono::milliseconds timeout)
                 "Unable to wait for child process: " + std::string(std::strerror(errno)));
     }
     if (timeout != std::chrono::milliseconds::max() &&
-      std::chrono::steady_clock::now() >= deadline)
+      std::chrono::steady_clock::now() - start >= timeout)
     {
-      throw std::runtime_error("Timed out waiting for child process.");
+      return std::nullopt;
     }
     std::this_thread::sleep_for(std::chrono::milliseconds(10));
   }
@@ -170,6 +158,7 @@ void ChildProcess::start()
   }
   CloseHandle(process_info.hThread);
   process_handle_ = process_info.hProcess;
+  exit_code_.reset();
   started_ = true;
 }
 
@@ -178,7 +167,7 @@ bool ChildProcess::running()
   return started_ && WaitForSingleObject(process_handle_, 0) == WAIT_TIMEOUT;
 }
 
-int ChildProcess::wait(std::chrono::milliseconds timeout)
+std::optional<int> ChildProcess::try_wait(std::chrono::milliseconds timeout)
 {
   if (!started_) {
     return exit_code_;
@@ -187,13 +176,15 @@ int ChildProcess::wait(std::chrono::milliseconds timeout)
     INFINITE : static_cast<DWORD>(timeout.count());
   const auto result = WaitForSingleObject(process_handle_, milliseconds);
   if (result == WAIT_TIMEOUT) {
-    throw std::runtime_error("Timed out waiting for child process.");
+    return std::nullopt;
   }
   if (result != WAIT_OBJECT_0) {
     throw std::runtime_error("Unable to wait for child process.");
   }
   DWORD code = 0;
-  GetExitCodeProcess(process_handle_, &code);
+  if (!GetExitCodeProcess(process_handle_, &code)) {
+    throw std::runtime_error("Unable to read child process exit code.");
+  }
   exit_code_ = static_cast<int>(code);
   CloseHandle(process_handle_);
   process_handle_ = nullptr;
@@ -214,6 +205,16 @@ void ChildProcess::kill()
 }
 
 #endif
+
+int ChildProcess::wait(std::chrono::milliseconds timeout)
+{
+  if (!started_) {return exit_code_.value_or(-1);}
+  const auto status = try_wait(timeout);
+  if (!status) {
+    throw std::runtime_error("Timed out waiting for child process.");
+  }
+  return *status;
+}
 
 void ChildProcess::cleanup() noexcept
 {

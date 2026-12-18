@@ -508,7 +508,7 @@ private:
     for (std::size_t index = 0; index < instance_ids.size(); ++index) {
       ids.set(index, instance_ids[index]);
     }
-    auto response = request.send().wait(io_context_.waitScope);
+    auto response = wait_for_rpc_response(request.send(), io_context_.waitScope);
     auto result = response.getResult();
     return {result.getSuccess(), result.getMessage().cStr()};
   }
@@ -682,7 +682,7 @@ public:
   void shutdown()
   {
     RPP_LOG_DEBUG(*logger_, "RPC control client calling shutdown.");
-    backend_.shutdownRequest().send().wait(io_context_.waitScope);
+    wait_for_rpc_response(backend_.shutdownRequest().send(), io_context_.waitScope);
   }
 
   std::vector<rpp::ServerAdapterInfo> listAdapters()

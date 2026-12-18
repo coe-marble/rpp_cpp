@@ -1,11 +1,13 @@
 #pragma once
+#include <chrono>
 #include <cstdint>
 #include <functional>
-#include <optional>
-#include <string>
 #include <memory>
-#include <chrono>
+#include <optional>
+#include <stdexcept>
+#include <string>
 #include <thread>
+#include <utility>
 #include <kj/async-io.h>
 #include <capnp/any.h>
 #include "adapter_info.hpp"
@@ -17,6 +19,31 @@ namespace rpp
 {
 
 class ComponentCallExecutor;
+
+// Consume transport rejections on the KJ thread before waiting for a value.
+// A disconnected peer has no Response to unwrap. Send an owned error through
+// the executor so the caller's slot guard can report a failed invocation.
+template<class Results>
+capnp::Response<Results> wait_for_rpc_response(
+  capnp::RemotePromise<Results> pending, kj::WaitScope & wait_scope)
+{
+  std::optional<capnp::Response<Results>> response;
+  std::optional<kj::Exception> failure;
+  pending.then(
+    [&](capnp::Response<Results> && value) {response.emplace(std::move(value));},
+    [&](kj::Exception && error) {failure.emplace(std::move(error));}).wait(wait_scope);
+  if (failure) {
+    if (failure->getType() == kj::Exception::Type::DISCONNECTED) {
+      throw std::runtime_error(
+              std::string("RPC peer disconnected: ") + failure->getDescription().cStr());
+    }
+    // Preserve KJ's error type for application failures. A custom exception
+    // callback may return, but we still cannot manufacture a valid response.
+    kj::throwRecoverableException(std::move(*failure));
+    throw std::runtime_error("RPC completed without a response");
+  }
+  return std::move(response.value());
+}
 
 class RppRuntimeClientContext {
 

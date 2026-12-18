@@ -48,7 +48,7 @@ private:
   struct Connection
   {
     kj::Own<kj::AsyncIoStream> stream;
-    kj::Own<capnp::TwoPartyVatNetwork> network;
+    kj::Own<capnp::TwoPartyVatNetworkBase> network;
     kj::Own<capnp::RpcSystem<capnp::rpc::twoparty::VatId>> rpc;
   };
 
@@ -71,7 +71,7 @@ private:
         {
           auto connection = kj::heap<Connection>();
           connection->stream = kj::mv(stream);
-          connection->network = kj::heap<capnp::TwoPartyVatNetwork>(
+          connection->network = make_rpc_network(
                     *connection->stream,
                     capnp::rpc::twoparty::Side::SERVER);
 

@@ -11,6 +11,7 @@
 #include <kj/async-io.h>
 #include <capnp/any.h>
 #include "adapter_info.hpp"
+#include "rpc_data.hpp"
 #include "handover_state.hpp"
 #include <capnp/rpc-twoparty.h>
 
@@ -75,7 +76,7 @@ public:
       }
     }
 
-    vat_network_ = kj::heap<capnp::TwoPartyVatNetwork>(
+    vat_network_ = make_rpc_network(
                 *stream_, capnp::rpc::twoparty::Side::CLIENT);
 
     client_ = kj::heap<capnp::RpcSystem<VatId>>(*vat_network_, nullptr);
@@ -97,7 +98,7 @@ private:
   std::unique_ptr<kj::AsyncIoContext> owned_io_;
   kj::AsyncIoContext * io_;
   kj::Own<kj::AsyncIoStream> stream_;
-  kj::Own<capnp::TwoPartyVatNetwork> vat_network_;
+  kj::Own<capnp::TwoPartyVatNetworkBase> vat_network_;
   mutable kj::Own<capnp::RpcSystem<capnp::rpc::twoparty::VatId>> client_;
 };
 
